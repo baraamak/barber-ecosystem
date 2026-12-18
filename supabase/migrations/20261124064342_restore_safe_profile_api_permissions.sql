@@ -1,0 +1,1 @@
+alter table public.profiles enable row level security; revoke all on public.profiles from anon, authenticated; grant select on public.profiles to authenticated; grant insert (id, display_name, account_type, phone, avatar_url) on public.profiles to authenticated; grant update (display_name, phone, avatar_url) on public.profiles to authenticated;
