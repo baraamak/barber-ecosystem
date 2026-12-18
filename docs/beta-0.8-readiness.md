@@ -16,3 +16,5 @@
 
 ## Test matrix
 See `supabase/tests/role_integrity_rollback.sql`. Run as privileged SQL role in an isolated test environment first; it creates synthetic records in a protected block and forces rollback. Expected output is a JSON report with 25 successful assertions. Never use real customer credentials in test data.
+
+Root source mirrors the preview release for compatibility with branch-backed or cached legacy routes. Keep the 10 allowlisted files identical; build fails on a mismatch.

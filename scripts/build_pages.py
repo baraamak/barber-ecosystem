@@ -13,6 +13,8 @@ for icon in manifest["icons"]:
     data = (source / icon["src"]).read_bytes()
     size = int(icon["sizes"].split("x")[0])
     assert data[:8] == b"\x89PNG\r\n\x1a\n" and int.from_bytes(data[16:20], "big") == size and int.from_bytes(data[20:24], "big") == size
+for asset in assets:
+    assert (source / asset).read_bytes() == (root / asset).read_bytes(), f'Legacy root is out of sync: {asset}'
 if output.exists():
     rmtree(output)
 for target in (output, output / "preview"):
