@@ -11,11 +11,12 @@ Date: 2026-12-18
 ## Verification
 - Live read-only metadata: project ACTIVE_HEALTHY; 19/19 public tables have RLS enabled; active booking unique index and barber overlap exclusion constraint exist; none of the nine mobile RPCs executable by anon.
 - Node 24: unit regression tests passed (`node tests/booking-workspace.unit.mjs`); scripts passed syntax checks.
-- Browser regression test is included at `tests/booking-workspace.spec.cjs`; requires Playwright and Chromium (optionally set CHROMIUM_PATH). Not run successfully here: browser executable unavailable. Test with synthetic data only.
+- Browser regression test is included at `tests/booking-workspace.spec.cjs`; requires Playwright and Chromium (optionally set CHROMIUM_PATH). Local browser unavailable; GitHub Actions subsequently ran the browser regression successfully on Ubuntu 24.04. Test uses synthetic data only. See https://github.com/baraamak/barber-ecosystem/actions/runs/50231678320.
+- Live aggregate checks found zero linked users with multiple active bookings, zero cross-branch appointment/customer/service mismatches, and zero active appointments with an unassigned barber. These snapshot checks do not prove future enforcement.
 - No database rows, roles, policies, or functions changed.
 
 ## Before merging and public launch
-1. Run browser regression test and a real test-account end-to-end flow for customer, barber and owner, including multi-tenant isolation.
+1. Re-run browser regression when code changes, and run a real test-account end-to-end flow for customer, barber and owner, including multi-tenant isolation.
 2. Review nine exposed SECURITY DEFINER RPCs. Confirm each caller authorization, move privileged implementation to private schema where appropriate, and check explicit privileges. Two RLS-enabled internal tables without policies are intentionally not directly accessible pending review.
 3. Existing unique active-booking index uses branch-specific customer_id; mobile_book additionally serializes on profile and checks across branches. Enforce this guarantee across manager/API creation paths and verify concurrent calls.
 4. Validate branch/service/customer/barber consistency server-side; check manager updates and onboarding transactions. Avoid self-editable metadata as an authorization source.
