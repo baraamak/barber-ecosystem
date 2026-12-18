@@ -19,3 +19,20 @@ body:has(.panel){background:radial-gradient(ellipse at 20% 10%,#383324 0,transpa
 .panel h2{font-size:1.8rem;margin-block:0 6px}.panel .tabs{border-block-end:1px solid var(--line);padding-block:10px}
 .panel .tabs button{flex:1}.panel input:focus,.panel select:focus{border-color:var(--gold)}
 @media(max-width:850px){.layout,.grid2{grid-template-columns:minmax(0,1fr)}.side nav{max-width:100%}.card.scroll,.scroll{max-width:100%;overflow-x:auto}}
+
+/* Booking workspace */
+.booking-filters{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:10px;margin:16px 0}
+.booking-filters>*{min-width:0;width:100%}
+.booking-state{padding:12px 14px;border-radius:12px;background:#322d21;color:#f5deb3;line-height:1.6}
+#discoverActions>button,#scheduleActions>button{margin-inline-end:8px;margin-block-end:8px}
+#directory{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px}
+#directory .agenda-card{margin:0;display:flex;flex-direction:column;gap:8px}
+.slot-details{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-block:4px}
+.slot-price{color:var(--gold);font-weight:bold;white-space:nowrap}
+.slot-book{width:100%;margin-top:auto}
+button:disabled{opacity:.52;cursor:not-allowed}
+.slot-status{display:inline-flex;color:#8ee1ac;background:#244638;border-radius:20px;padding:5px 10px;margin-block:6px}
+.cancel-booking{display:block;margin-top:8px;color:#ffc2c2}
+#offerForm{margin-top:20px;display:grid;gap:10px;border-top:1px solid var(--line);padding-top:16px}
+#offerForm label{display:grid;gap:6px}#offerForm input,#offerForm select{width:100%;min-width:0}
+@media(max-width:580px){.booking-filters{grid-template-columns:1fr 1fr}.booking-filters input{grid-column:1/-1}#directory{grid-template-columns:1fr}.content{padding:12px}}
