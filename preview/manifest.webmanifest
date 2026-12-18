@@ -1,1 +1,27 @@
-{"name":"Barber Ecosystem Beta","short_name":"Barber Beta","start_url":"./","display":"standalone","background_color":"#0d131b","theme_color":"#111821","lang":"ar","dir":"rtl","description":"نظام إدارة محلات الحلاقة"}
+{
+  "name": "Barber Ecosystem",
+  "short_name": "Barber",
+  "id": "./",
+  "scope": "./",
+  "start_url": "./auth.html",
+  "display": "standalone",
+  "background_color": "#121311",
+  "theme_color": "#191a17",
+  "lang": "ar",
+  "dir": "rtl",
+  "description": "نظام إدارة محلات الحلاقة وحجز المواعيد",
+  "icons": [
+    {
+      "src": "./icons/barber-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/barber-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

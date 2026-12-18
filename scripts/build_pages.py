@@ -1,0 +1,26 @@
+"""Build the public beta without publishing repository source or migration files."""
+from pathlib import Path
+from shutil import copy2, rmtree
+import json
+
+root = Path(__file__).resolve().parents[1]
+source = root / "preview"
+output = root / "_site"
+assets = ["auth.html", "index.html", "theme.css", "role-workspace.js", "supabase.js", "manifest.webmanifest", "sw.js", "sw-register.js", "icons/barber-192.png", "icons/barber-512.png"]
+manifest = json.loads((source / "manifest.webmanifest").read_text())
+assert manifest["start_url"] == "./auth.html"
+for icon in manifest["icons"]:
+    data = (source / icon["src"]).read_bytes()
+    size = int(icon["sizes"].split("x")[0])
+    assert data[:8] == b"\x89PNG\r\n\x1a\n" and int.from_bytes(data[16:20], "big") == size and int.from_bytes(data[20:24], "big") == size
+if output.exists():
+    rmtree(output)
+for target in (output, output / "preview"):
+    for asset in assets:
+        dest = target / asset
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        copy2(source / asset, dest)
+(output / ".nojekyll").touch()
+for asset in assets:
+    assert (output / asset).read_bytes() == (output / "preview" / asset).read_bytes()
+print("Verified public beta and legacy preview routes; manifest and icons valid.")
