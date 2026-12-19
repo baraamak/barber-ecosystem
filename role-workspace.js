@@ -1,3 +1,4 @@
+import {completeVisit} from './rewards.js';
 // Role-specific booking workspace. The server remains the authority for every mutation.
 export async function openWorkspace(db, role, go) {
   const customer = role === 'customer';
@@ -136,6 +137,7 @@ export async function openWorkspace(db, role, go) {
           }catch(e){say(errorMessage(e));}
           finally{await Promise.all([refreshAgenda(),refreshTimes()]);busy=false;renderDirectory();}
         },'cancel-booking'));
+        if(!customer && Date.parse(row.starts_at)<=Date.now()) item.append(button('إتمام الحلاقة والفاتورة',()=>completeVisit(db,row.id,refreshAgenda),'primary'));
         agenda.append(item);
       }
     }catch(e){if(request===agendaRequest)agenda.textContent='تعذر تحميل المواعيد. تحقق من اتصالك واضغط تحديث المواعيد.';}
