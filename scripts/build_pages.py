@@ -6,7 +6,7 @@ import json
 root = Path(__file__).resolve().parents[1]
 source = root / "preview"
 output = root / "_site"
-assets = ["auth.html", "index.html", "theme.css", "role-workspace.js", "rewards.js", "supabase.js", "manifest.webmanifest", "sw.js", "sw-register.js", "icons/barber-192.png", "icons/barber-512.png"]
+assets = ["auth.html", "index.html", "theme.css", "role-workspace.js", "rewards.js", "salon.html", "salon-public.js", "salon-directory.js", "salon-shared.js", "salon.css", "qr-local.js", "supabase.js", "manifest.webmanifest", "sw.js", "sw-register.js", "icons/barber-192.png", "icons/barber-512.png"]
 manifest = json.loads((source / "manifest.webmanifest").read_text())
 assert manifest["start_url"] == "./auth.html"
 for icon in manifest["icons"]:
@@ -26,3 +26,4 @@ for target in (output, output / "preview"):
 for asset in assets:
     assert (output / asset).read_bytes() == (output / "preview" / asset).read_bytes()
 print("Verified public beta and legacy preview routes; manifest and icons valid.")
+
