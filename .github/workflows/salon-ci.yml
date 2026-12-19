@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   salon:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -15,6 +15,11 @@ jobs:
           python-version: '3.12'
       - run: python scripts/build_pages.py
       - run: node tests/booking-workspace.unit.mjs
-      - run: pip install playwright==1.56.0
-      - run: python -m playwright install --with-deps chromium
-      - run: python tests/salon-ui.py
+      - run: pip install playwright==1.56.1
+      - run: |
+          if command -v google-chrome >/dev/null 2>&1; then
+            CHROMIUM_PATH=$(command -v google-chrome) python tests/salon-ui.py
+          else
+            python -m playwright install --with-deps chromium
+            python tests/salon-ui.py
+          fi
