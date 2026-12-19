@@ -6,32 +6,51 @@ from functools import partial
 from playwright.sync_api import sync_playwright
 import os,re
 shop="8bd30000-0000-4000-8000-000000000001"
+branch="8bd40000-0000-4000-8000-000000000001"
 root=Path(__file__).resolve().parents[1]/"preview"
 fixture="""<!doctype html><html lang=ar dir=rtl><link rel=stylesheet href=/salon.css><body><main id=root><form><select></select><textarea></textarea><input type=checkbox><button type=submit>حفظ</button></form><p role=status></p><div id=salonShare></div></main><script type=module>
 import {mountSalonOwner} from '/salon-directory.js';
 const record={id:'SHOP',name:'صالون الاختبار',description:'',enabled:false};
 const db={rpc:async(n,a)=>{if(n==='salon_settings')return {data:[record]};if(n==='salon_publish'){record.description=a.intro;record.enabled=a.enabled;return {data:null}}}};
 await mountSalonOwner(db,document.getElementById('root'))();</script></body></html>""".replace("SHOP",shop)
+presence_fixture="""<!doctype html><html lang=ar dir=rtl><link rel=stylesheet href=/salon.css><body><main id=root><form><select name=branch></select><select name=state></select><label>انتظار<input name=wait type=number></label><input name=note><select name=valid><option value=60>ساعة</option><option value=240>4 ساعات</option></select><input name=latitude type=number step=any><input name=longitude type=number step=any><button id=branchLocation type=button>موقع الفرع</button><button id=branchClearLocation type=button>إزالة</button><button type=submit>حفظ</button></form><p role=status></p></main><script type=module>
+import {mountPresenceOwner} from '/branch-presence.js';
+const record={id:'BRANCH',shop:'صالون الاختبار',branch:'الفرع الرئيسي',state:'unknown'};
+const db={rpc:async(n,a)=>{if(n==='branch_presence_settings')return {data:[record]};if(n==='branch_presence_save'){window.saved=a;Object.assign(record,a);return {data:null}}}};
+await mountPresenceOwner(db,document.getElementById('root'))();</script></body></html>""".replace("BRANCH",branch)
 class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
-        if self.path=="/owner-test":
-            self.send_response(200);self.send_header("Content-Type","text/html; charset=utf-8");self.end_headers();self.wfile.write(fixture.encode());return
+        if self.path in ("/owner-test","/presence-test"):
+            self.send_response(200);self.send_header("Content-Type","text/html; charset=utf-8");self.end_headers();self.wfile.write((fixture if self.path=="/owner-test" else presence_fixture).encode());return
         super().do_GET()
     def log_message(self,*args):pass
 server=ThreadingHTTPServer(("127.0.0.1",0),partial(Handler,directory=str(root)))
 Thread(target=server.serve_forever,daemon=True).start()
 base=f"http://127.0.0.1:{server.server_port}"
-mock="""export function createClient(){return {rpc:async(n,a)=>{if(n==='salon_directory')return {data:[{id:'SHOP',name:'صالون الاختبار',cities:['Istanbul'],branch_count:1,description:'وصف'}]};if(n==='salon_page')return {data:{id:'SHOP',name:'صالون الاختبار',description:'مرحباً',branches:[{name:'الفرع الرئيسي',address:'عنوان عام',city:'Istanbul',services:[{name:'Haircut',price:1000,currency:'TRY',duration:30}]}],rewards:[{kind:'fixed',currency:'TRY',value:200,visits:1,days:30,min_total:800}]}};return {data:[]}},auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange:()=>{},signInWithOtp:async(a)=>{window.sent=a;return {data:{},error:null}}}}}""".replace("SHOP",shop)
+mock="""export function createClient(){return {rpc:async(n,a)=>{if(n==='salon_nearby'){window.nearbyArgs=a;return {data:[{shop_id:'SHOP',branch_id:'BRANCH',shop:'صالون الاختبار',branch:'الفرع الرئيسي',city:'Istanbul',public_page:true,state:'wait',note:'انتظار بالداخل',wait_minutes:20,booking_available:true,distance_km:a.origin_lat==null?null:0.5},{shop_id:'SHOP',branch_id:'8bd40000-0000-4000-8000-000000000002',shop:'صالون غير متاح',branch:'فرع آخر',city:'Istanbul',public_page:true,state:'unavailable',note:'مغلق اليوم',booking_available:false,distance_km:null}]}};if(n==='salon_page')return {data:{id:'SHOP',name:'صالون الاختبار',description:'مرحباً',branches:[{id:'BRANCH',state:'wait',wait_minutes:20,note:'انتظار بالداخل',name:'الفرع الرئيسي',address:'عنوان عام',city:'Istanbul',services:[{name:'Haircut',price:1000,currency:'TRY',duration:30}]}],rewards:[{kind:'fixed',currency:'TRY',value:200,visits:1,days:30,min_total:800}]}};return {data:[]}},auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange:()=>{},signInWithOtp:async(a)=>{window.sent=a;return {data:{},error:null}}}}}""".replace("SHOP",shop).replace("BRANCH",branch)
 with sync_playwright() as p:
     browser=p.chromium.launch(**({"executable_path":os.environ["CHROMIUM_PATH"]} if os.environ.get("CHROMIUM_PATH") else {}),args=["--no-sandbox"])
-    page=browser.new_page(viewport={"width":390,"height":844})
+    context=browser.new_context(viewport={"width":390,"height":844},geolocation={"latitude":41.021,"longitude":28.981},permissions=["geolocation"])
+    page=context.new_page()
     errors=[]
     page.on("pageerror",lambda e:errors.append(str(e)))
     page.route("**/supabase.js",lambda route:route.fulfill(status=200,content_type="application/javascript",body=mock))
     page.goto(base+"/salon.html")
-    page.get_by_role("link",name="عرض الصالون").click()
+    page.locator(".branch-card").first.wait_for()
+    assert page.locator(".branch-card").count()==2
+    assert "غير متاح الآن" in page.locator(".branch-card").last.inner_text()
+    assert "لا مواعيد منشورة" in page.locator(".branch-card").last.inner_text()
+    page.get_by_role("button",name="استخدم موقعي").click()
+    page.wait_for_function("window.nearbyArgs?.origin_lat===41.021")
+    assert page.get_by_text("الموقع غير محدد",exact=False).is_visible()
+    page.get_by_label("نطاق المسافة").select_option("5")
+    page.wait_for_function("window.nearbyArgs?.radius_km===5")
+    page.get_by_role("button",name="إلغاء تحديد الموقع").click()
+    page.wait_for_function("window.nearbyArgs?.origin_lat===null")
+    page.get_by_role("link",name="عرض الصالون").first.click()
     page.get_by_role("heading",name="صالون الاختبار").wait_for()
     assert "Haircut" in page.locator("body").inner_text()
+    assert "انتظار تقريبي: 20 دقيقة" in page.locator("body").inner_text()
     assert "800" in page.locator("body").inner_text() or "٨٠٠" in page.locator("body").inner_text()
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
     page.get_by_role("link",name="اطلع على المواعيد واحجز").click()
@@ -44,6 +63,7 @@ with sync_playwright() as p:
     assert page.evaluate("window.sent.options.shouldCreateUser")
     assert page.evaluate("window.sent.options.data.account_type")=="customer"
     assert page.evaluate("JSON.parse(localStorage.getItem('barber.pendingSalon.v2')).id")==shop
+    assert page.evaluate("JSON.parse(localStorage.getItem('barber.pendingSalon.v2')).branch")==branch
     page.get_by_role("button",name="لدي حساب بكلمة مرور / أنا حلاق أو مدير").click()
     assert page.locator("#password").is_visible()
     page.goto(base+"/owner-test")
@@ -56,6 +76,19 @@ with sync_playwright() as p:
     page.locator("input[type=checkbox]").uncheck()
     page.locator("button[type=submit]").click()
     page.locator("canvas").wait_for(state="detached")
+    page.goto(base+"/presence-test")
+    page.locator("select[name=branch]").select_option(branch)
+    page.locator("select[name=state]").select_option("wait")
+    page.locator("input[name=wait]").fill("25")
+    page.locator("input[name=note]").fill("انتظار قصير")
+    page.get_by_role("button",name="موقع الفرع").click()
+    page.wait_for_function("Number(document.querySelector('[name=latitude]').value)===41.021")
+    page.locator("button[type=submit]").click()
+    page.wait_for_function("window.saved?.state==='wait'")
+    assert page.evaluate("window.saved.wait_minutes")==25
+    assert page.evaluate("window.saved.latitude")==41.021
+    page.get_by_text("تم حفظ حالة الفرع وموقعه.").wait_for()
+    assert page.locator("select[name=state]").is_enabled()
     assert not errors,errors
     print("PASS: guest browsing, salon-specific route, passwordless signup request, QR generation/download, hide page, mobile viewport, no JS errors")
     browser.close()
