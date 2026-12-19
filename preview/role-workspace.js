@@ -1,6 +1,6 @@
 import {completeVisit} from './rewards.js';
 // Role-specific booking workspace. The server remains the authority for every mutation.
-export async function openWorkspace(db, role, go) {
+export async function openWorkspace(db, role, go, selectedSalon=null) {
   const customer = role === 'customer';
   const agenda = document.querySelector('#agenda');
   const directory = document.querySelector('#directory');
@@ -148,7 +148,7 @@ export async function openWorkspace(db, role, go) {
     timesReady=false;count.textContent='';
     directory.textContent='جارٍ تحميل الأوقات…';
     try{
-      const list=await rpc('mobile_open_times');
+      const list=selectedSalon?await rpc('salon_slots',{salon:selectedSalon}):await rpc('mobile_open_times');
       if(request!==timesRequest)return;
       if(!Array.isArray(list))throw Error('invalid_response');
       rows=list.filter(r=>Date.parse(r.starts_at)>Date.now());
@@ -194,3 +194,4 @@ export async function openWorkspace(db, role, go) {
     finally{submit.disabled=false;}
   };
 }
+
