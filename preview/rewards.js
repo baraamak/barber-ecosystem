@@ -48,7 +48,7 @@ export async function completeVisit(db,id,onDone=()=>{}){
  }
  async function updateQuote(){
   if(closed)return;const n=++seq;setDisabled(true);feedback.textContent='جارٍ تحديث الفاتورة…';
-  try{const next=await quote();if(closed||n!==seq)return;q=next;if(useService&&q.gift_offer?.kind!=='service')useService=false;render();feedback.textContent='';setDisabled(false);}
+  try{const next=await quote();if(closed||n!==seq)return;q=next;if(useService&&(!q.gift_offer?.eligible||q.gift_offer.kind!=='service'||!q.complimentary_service))useService=false;render();feedback.textContent='';setDisabled(false);}
   catch(e){if(n!==seq||closed)return;feedback.textContent=message(e);setDisabled(true);for(const x of modal.querySelectorAll('input'))x.disabled=false;feedback.append(button('إعادة حساب الفاتورة',updateQuote));}
  }
  modal.addEventListener('cancel',e=>{e.preventDefault();close()});modal.append(title,shop,extraBox,giftBox,lines,note,feedback,done,cancel);render();document.body.append(modal);modal.showModal();return true;
