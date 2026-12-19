@@ -20,6 +20,8 @@ jobs:
       - name: Check booking workspace syntax and unit tests
         run: |
           node --check preview/role-workspace.js
+          node --check preview/rewards.js
+          python3 scripts/build_pages.py
           node tests/booking-workspace.unit.mjs
       - name: Install pinned browser test runner
         run: npm install --no-save --ignore-scripts playwright@1.56.1
@@ -27,7 +29,9 @@ jobs:
         run: |
           if command -v google-chrome >/dev/null 2>&1; then
             CHROMIUM_PATH=$(command -v google-chrome) node tests/booking-workspace.spec.cjs
+            CHROMIUM_PATH=$(command -v google-chrome) node tests/rewards.spec.cjs
           else
             npx playwright install --with-deps chromium
             node tests/booking-workspace.spec.cjs
+            node tests/rewards.spec.cjs
           fi
