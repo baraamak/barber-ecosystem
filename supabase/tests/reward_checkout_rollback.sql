@@ -9,7 +9,7 @@ BEGIN BEGIN
  INSERT INTO public.shops(id,organization_id,name) VALUES(sh,org,'QA gift salon');
  INSERT INTO public.branches(id,shop_id,name) VALUES(br,sh,'QA gift branch');
  INSERT INTO public.services(id,branch_id,name,duration_minutes,price,currency) VALUES(svc,br,'Hair',30,600,'TRY');
- PERFORM public.reward_save(sh,'TRY',true,'fixed',200,1,30);
+ PERFORM public.reward_save_v2(sh,'TRY',true,'fixed',200,1,30,500,NULL);
  r:=r||jsonb_build_object('policy',(public.reward_settings(sh)->0->>'value')::numeric=200);
  tok:=public.mobile_invite(br); PERFORM set_config('request.jwt.claim.sub',b::text,true); PERFORM public.mobile_join(tok);
  FOR i IN 1..4 LOOP
@@ -19,7 +19,7 @@ BEGIN BEGIN
  RESET ROLE; UPDATE public.appointments SET starts_at=now()-make_interval(hours=>i+1),ends_at=now()-make_interval(hours=>i+1)+interval '30 min' WHERE id=ap;
  SET LOCAL ROLE authenticated; PERFORM set_config('request.jwt.claim.sub',o::text,true);
  IF i=1 THEN BEGIN UPDATE public.appointments SET status='completed' WHERE id=ap; r:=r||jsonb_build_object('direct_complete_denied',false); EXCEPTION WHEN raise_exception THEN r:=r||jsonb_build_object('direct_complete_denied',SQLERRM='checkout_required'); END; END IF;
- IF i=3 THEN PERFORM public.reward_save(sh,'TRY',true,'percent',10,2,15); END IF;
+ IF i=3 THEN PERFORM public.reward_save_v2(sh,'TRY',true,'percent',10,2,15,500,NULL); END IF;
  PERFORM set_config('request.jwt.claim.sub',b::text,true); q:=public.checkout_quote(ap);
  r:=r||jsonb_build_object('due_'||i,(q->>'due')::numeric=CASE WHEN i=2 THEN 400 ELSE 600 END);
  q:=public.checkout_complete(ap,(q->>'due')::numeric,(q->>'discount')::numeric);
