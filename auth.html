@@ -9,7 +9,7 @@
 <button id="showQuick" type="button" class="secondary">دخول سريع دون كلمة مرور للزبائن</button></div><div id="message" class="msg" role="status" aria-live="polite"></div><p class="hint">قد تحتاج إلى تأكيد بريدك قبل تسجيل الدخول. لا تشارك كلمة المرور مع أحد.</p></main>
 <script type="module">
 import { createClient } from './supabase.js';
-import {requestedSalon,requestedBranch,salonUrl} from './salon-shared.js';
+import {requestedSalon,requestedBranch,salonUrl} from './salon-shared.js?v=012';
 const supabase=createClient('https://lhgkplxlupbmlmuaqykt.supabase.co','sb_publishable_xOhFBYhtDb48uyxH9YmoCQ_ZdX71t_m');
 const $=id=>document.getElementById(id);let mode='login',recovering=false;
 const selectedSalon=requestedSalon(),selectedBranch=requestedBranch();
