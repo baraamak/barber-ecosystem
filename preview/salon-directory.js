@@ -1,39 +1,50 @@
-import {el,link,salonUrl,presenceDetails} from './salon-shared.js?v=012';
+import {el,link,salonUrl,presenceDetails,rewardText} from './salon-shared.js?v=013';
 export function mountSalonDirectory(db,root,{authenticated=false}={}){
  const form=el('form',null,'salon-search'),input=el('input'),button=el('button','بحث','primary');
  input.type='search';input.placeholder='اسم الصالون أو المدينة أو الخدمة';input.setAttribute('aria-label','البحث عن صالون');input.maxLength=120;button.type='submit';form.append(input,button);
  const controls=el('div',null,'nearby-controls'),locate=el('button','استخدم موقعي'),clear=el('button','إلغاء تحديد الموقع'),radius=el('select'),radiusLabel=el('label','المسافة'),info=el('p','استخدم موقعك لترتيب الفروع الأقرب، أو ابحث بالمدينة.','muted');
  locate.type=clear.type='button';clear.hidden=true;radiusLabel.hidden=true;radius.setAttribute('aria-label','نطاق المسافة');
- for(const km of [3,5,10,25,50])radius.append(new Option(km+' كم',String(km)));radius.value='10';radiusLabel.append(radius);controls.append(locate,radiusLabel,clear);
+ for(const km of [1,2,3,5,10,25,50])radius.append(new Option(km+' كم',String(km)));radius.value='2';radiusLabel.append(radius);controls.append(locate,radiusLabel,clear);
  const result=el('div',null,'salon-grid'),more=el('button','عرض المزيد');more.type='button';more.hidden=true;result.setAttribute('aria-live','polite');
  let sequence=0,origin=null,offset=0,query='',locating=false;const pageSize=30;
- root.replaceChildren(form,controls,info,result,more);
- function render(row){
+ const sponsored=el('section',null,'sponsored-section'),adList=el('div',null,'salon-grid');sponsored.hidden=true;sponsored.append(el('h2','صالونات مميزة'),adList);
+ let viewer=null,featured=new Set();try{viewer=sessionStorage.getItem('barber.adViewer.v1');if(!viewer){viewer=crypto.randomUUID();sessionStorage.setItem('barber.adViewer.v1',viewer)}}catch{viewer=crypto.randomUUID?.()||null}
+ root.replaceChildren(form,controls,info,sponsored,result,more);
+ function render(row,ad=false){
   const card=el('article',null,'salon-card card branch-card');const mark=el('div','✂','salon-mark');mark.setAttribute('aria-hidden','true');
-  const detail=el('div',null,'branch-summary');detail.append(el('h3',row.shop),el('p',[row.branch,row.city].filter(Boolean).join(' · '),'muted'));
+  const detail=el('div',null,'branch-summary');if(ad){card.classList.add('sponsored-card');detail.append(el('span','إعلان ممول · تجريبي','ad-badge'));}detail.append(el('h3',row.shop),el('p',[row.branch,row.city].filter(Boolean).join(' · '),'muted'));
   if(row.distance_km!=null)detail.append(el('small',row.distance_km<1?Math.round(row.distance_km*1000)+' م تقريباً':Number(row.distance_km).toFixed(1)+' كم تقريباً','salon-distance'));
   else if(origin)detail.append(el('small','الموقع غير محدد — لا نعرف مدى قربه','muted'));
   detail.append(presenceDetails(row),el('small',row.booking_available?'مواعيد حجز منشورة':'لا مواعيد منشورة حالياً',row.booking_available?'booking-yes':'muted'));
+  if(ad&&row.promotion?.length){const rewards=el('div',null,'ad-promotion');rewards.append(el('strong','هدايا الزيارات القادمة'));for(const r of row.promotion)rewards.append(el('p',rewardText(r)));detail.append(rewards);}
   card.append(mark,detail);
   const actions=el('div',null,'branch-actions');
   if(row.public_page)actions.append(link('عرض الصالون',salonUrl(row.shop_id,'salon.html',location.href,row.branch_id),'salon-action'));
   if(authenticated||row.booking_available)actions.append(link(row.booking_available?'عرض المواعيد':'متابعة المواعيد',salonUrl(row.shop_id,'index.html',location.href,row.branch_id),'salon-action'+(row.booking_available?' primary':'')));
+  if(ad)for(const a of actions.querySelectorAll('a'))a.addEventListener('click',e=>{
+   if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;
+   e.preventDefault();const dest=a.href;
+   Promise.race([Promise.resolve(db.rpc('local_ad_click',{campaign:row.campaign_id,viewer})).catch(()=>{}),new Promise(resolve=>setTimeout(resolve,700))]).finally(()=>{location.href=dest});
+  });
   card.append(actions);return card;
  }
  async function load(reset=true){
-  const current=++sequence;if(reset){offset=0;query=input.value.trim();result.replaceChildren(el('p','جارٍ تحميل الصالونات…','muted'))}button.disabled=more.disabled=true;more.hidden=true;
+  const current=++sequence;if(reset){offset=0;query=input.value.trim();featured.clear();sponsored.hidden=true;adList.replaceChildren();result.replaceChildren(el('p','جارٍ تحميل الصالونات…','muted'))}button.disabled=more.disabled=true;more.hidden=true;
   try{
-   const {data,error}=await db.rpc('salon_nearby',{search:query,origin_lat:origin?.lat??null,origin_lon:origin?.lon??null,radius_km:Number(radius.value),page_offset:offset,page_size:pageSize});
+   const args={search:query,origin_lat:origin?.lat??null,origin_lon:origin?.lon??null,radius_km:Number(radius.value)};
+   const [organic,ads]=await Promise.all([db.rpc('salon_nearby',{...args,page_offset:offset,page_size:pageSize}),reset&&origin&&viewer?Promise.resolve(db.rpc('local_ad_search',{...args,viewer})).catch(()=>null):null]);
+   const {data,error}=organic;
    if(error)throw error;if(current!==sequence)return;if(reset)result.replaceChildren();
-   if(!data?.length&&reset){result.append(el('p',query||origin?'لا توجد فروع مطابقة. جرّب مسافة أكبر أو بحثاً آخر.':'لم تُدرج أي صالونات هنا بعد.','muted'));return;}
-   for(const row of data||[])result.append(render(row));offset+=(data||[]).length;more.hidden=(data||[]).length!==pageSize;
+   if(reset&&Array.isArray(ads?.data)&&!ads.error){for(const row of ads.data.slice(0,3)){if(featured.has(row.branch_id))continue;featured.add(row.branch_id);adList.append(render(row,true));}sponsored.hidden=!featured.size;}
+   if(!data?.length&&reset&&!featured.size){result.append(el('p',query||origin?'لا توجد فروع مطابقة. جرّب مسافة أكبر أو بحثاً آخر.':'لم تُدرج أي صالونات هنا بعد.','muted'));return;}
+   for(const row of data||[])if(!featured.has(row.branch_id))result.append(render(row));offset+=(data||[]).length;more.hidden=(data||[]).length!==pageSize;
   }catch{if(current===sequence){if(reset)result.textContent='تعذر تحميل دليل الصالونات. حاول مرة أخرى.';else more.hidden=false;}}
   finally{if(current===sequence)button.disabled=more.disabled=false;}
  }
  locate.onclick=()=>{
   if(locating)return;if(!navigator.geolocation){info.textContent='تحديد الموقع غير متاح. ابحث بالمدينة.';return;}
   locating=true;locate.disabled=true;info.textContent='جارٍ تحديد الموقع بعد موافقتك…';
-  navigator.geolocation.getCurrentPosition(p=>{locating=false;locate.disabled=false;origin={lat:Math.round(p.coords.latitude*1000)/1000,lon:Math.round(p.coords.longitude*1000)/1000};radiusLabel.hidden=clear.hidden=false;info.textContent='المسافات تقريبية بخط مستقيم. الفروع بلا موقع مسجل تظهر في النهاية ولا يمكن تأكيد قربها.';void load()},()=>{locating=false;locate.disabled=false;info.textContent='لم نتمكن من تحديد موقعك. يمكنك البحث بالمدينة.'},{enableHighAccuracy:false,timeout:12000,maximumAge:60000});
+  navigator.geolocation.getCurrentPosition(p=>{locating=false;locate.disabled=false;origin={lat:Math.round(p.coords.latitude*1000)/1000,lon:Math.round(p.coords.longitude*1000)/1000};radiusLabel.hidden=clear.hidden=false;info.textContent='المسافات تقريبية بخط مستقيم. الإعلانات المميزة ضمن نطاقك، والفروع بلا موقع مسجل تظهر في النهاية.';void load()},()=>{locating=false;locate.disabled=false;info.textContent='لم نتمكن من تحديد موقعك. يمكنك البحث بالمدينة.'},{enableHighAccuracy:false,timeout:12000,maximumAge:60000});
  };
  clear.onclick=()=>{origin=null;radiusLabel.hidden=clear.hidden=true;info.textContent='تم إلغاء تحديد الموقع. ابحث بالاسم أو المدينة.';void load()};
  radius.onchange=()=>void load();form.onsubmit=e=>{e.preventDefault();void load()};more.onclick=()=>void load(false);return load();

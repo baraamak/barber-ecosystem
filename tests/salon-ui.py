@@ -18,16 +18,21 @@ import {mountPresenceOwner} from '/branch-presence.js';
 const record={id:'BRANCH',shop:'صالون الاختبار',branch:'الفرع الرئيسي',state:'unknown'};
 const db={rpc:async(n,a)=>{if(n==='branch_presence_settings')return {data:[record]};if(n==='branch_presence_save'){window.saved=a;Object.assign(record,a);return {data:null}}}};
 await mountPresenceOwner(db,document.getElementById('root'))();</script></body></html>""".replace("BRANCH",branch)
+marketing_fixture="""<!doctype html><html lang=ar dir=rtl><link rel=stylesheet href=/salon.css><body><main id=root><button id=adRefresh>تحديث</button><form><select name=branch></select><select name=kind><option value=placement>ظهور</option><option value=rewards>هدايا</option></select><select name=radius><option value=2>2</option></select><select name=days><option value=7>7</option></select><button type=submit>إطلاق</button></form><p id=adEligibility></p><p role=status></p><div id=adCampaigns></div></main><script type=module>
+import {mountMarketing} from '/marketing.js';
+const data={branches:[{id:'BRANCH',shop:'صالون الاختبار',branch:'الفرع',eligible:true,reward_ready:true}],campaigns:[]};
+const db={rpc:async(n,a)=>{if(n==='local_ad_settings')return {data};if(n==='local_ad_start'){window.adSaved=a;data.campaigns=[{id:'ad',branch_id:a.branch,shop:'صالون الاختبار',branch:'الفرع',kind:a.kind,radius_km:a.radius_km,ends_at:'2027-01-01T00:00:00Z',state:'active',impressions:2,clicks:1}];return {data:'ad'}};if(n==='local_ad_stop'){data.campaigns[0].state='stopped';return {data:null}}}};
+await mountMarketing(db,document.getElementById('root'))();</script></body></html>""".replace("BRANCH",branch)
 class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
-        if self.path in ("/owner-test","/presence-test"):
-            self.send_response(200);self.send_header("Content-Type","text/html; charset=utf-8");self.end_headers();self.wfile.write((fixture if self.path=="/owner-test" else presence_fixture).encode());return
+        if self.path in ("/owner-test","/presence-test","/marketing-test"):
+            self.send_response(200);self.send_header("Content-Type","text/html; charset=utf-8");self.end_headers();self.wfile.write((fixture if self.path=="/owner-test" else presence_fixture if self.path=="/presence-test" else marketing_fixture).encode());return
         super().do_GET()
     def log_message(self,*args):pass
 server=ThreadingHTTPServer(("127.0.0.1",0),partial(Handler,directory=str(root)))
 Thread(target=server.serve_forever,daemon=True).start()
 base=f"http://127.0.0.1:{server.server_port}"
-mock="""export function createClient(){return {rpc:async(n,a)=>{if(n==='salon_nearby'){window.nearbyArgs=a;return {data:[{shop_id:'SHOP',branch_id:'BRANCH',shop:'صالون الاختبار',branch:'الفرع الرئيسي',city:'Istanbul',public_page:true,state:'wait',note:'انتظار بالداخل',wait_minutes:20,booking_available:true,distance_km:a.origin_lat==null?null:0.5},{shop_id:'SHOP',branch_id:'8bd40000-0000-4000-8000-000000000002',shop:'صالون غير متاح',branch:'فرع آخر',city:'Istanbul',public_page:true,state:'unavailable',note:'مغلق اليوم',booking_available:false,distance_km:null}]}};if(n==='salon_page')return {data:{id:'SHOP',name:'صالون الاختبار',description:'مرحباً',branches:[{id:'BRANCH',state:'wait',wait_minutes:20,note:'انتظار بالداخل',name:'الفرع الرئيسي',address:'عنوان عام',city:'Istanbul',services:[{name:'Haircut',price:1000,currency:'TRY',duration:30}]}],rewards:[{kind:'fixed',currency:'TRY',value:200,visits:1,days:30,min_total:800}]}};return {data:[]}},auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange:()=>{},signInWithOtp:async(a)=>{window.sent=a;return {data:{},error:null}}}}}""".replace("SHOP",shop).replace("BRANCH",branch)
+mock="""export function createClient(){return {rpc:async(n,a)=>{if(n==='salon_nearby'){window.nearbyArgs=a;return {data:[{shop_id:'SHOP',branch_id:'BRANCH',shop:'صالون الاختبار',branch:'الفرع الرئيسي',city:'Istanbul',public_page:true,state:'wait',note:'انتظار بالداخل',wait_minutes:20,booking_available:true,distance_km:a.origin_lat==null?null:0.5},{shop_id:'SHOP',branch_id:'8bd40000-0000-4000-8000-000000000002',shop:'صالون غير متاح',branch:'فرع آخر',city:'Istanbul',public_page:true,state:'unavailable',note:'مغلق اليوم',booking_available:false,distance_km:null}]}};if(n==='local_ad_search')return {data:[{campaign_id:'test',shop_id:'SHOP',branch_id:'BRANCH',shop:'صالون الاختبار',branch:'الفرع الرئيسي',city:'Istanbul',public_page:true,state:'wait',note:'انتظار بالداخل',wait_minutes:20,booking_available:true,distance_km:0.5,promotion:[{kind:'fixed',currency:'TRY',value:200,visits:1,days:30,min_total:800}]}]};if(n==='salon_page')return {data:{id:'SHOP',name:'صالون الاختبار',description:'مرحباً',branches:[{id:'BRANCH',state:'wait',wait_minutes:20,note:'انتظار بالداخل',name:'الفرع الرئيسي',address:'عنوان عام',city:'Istanbul',services:[{name:'Haircut',price:1000,currency:'TRY',duration:30}]}],rewards:[{kind:'fixed',currency:'TRY',value:200,visits:1,days:30,min_total:800}]}};return {data:[]}},auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange:()=>{},signInWithOtp:async(a)=>{window.sent=a;return {data:{},error:null}}}}}""".replace("SHOP",shop).replace("BRANCH",branch)
 with sync_playwright() as p:
     browser=p.chromium.launch(**({"executable_path":os.environ["CHROMIUM_PATH"]} if os.environ.get("CHROMIUM_PATH") else {}),args=["--no-sandbox"])
     context=browser.new_context(viewport={"width":390,"height":844},geolocation={"latitude":41.021,"longitude":28.981},permissions=["geolocation"])
@@ -42,7 +47,14 @@ with sync_playwright() as p:
     assert "لا مواعيد منشورة" in page.locator(".branch-card").last.inner_text()
     page.get_by_role("button",name="استخدم موقعي").click()
     page.wait_for_function("window.nearbyArgs?.origin_lat===41.021")
+    page.locator(".sponsored-card").wait_for()
+    assert page.locator(".sponsored-card").count()==1
+    assert page.get_by_text("إعلان ممول · تجريبي").is_visible()
+    assert page.locator(".branch-card").count()==2
+    assert "انتظار تقريبي: 20 دقيقة" in page.locator(".sponsored-card").inner_text()
     assert page.get_by_text("الموقع غير محدد",exact=False).is_visible()
+    page.get_by_label("نطاق المسافة").select_option("1")
+    page.wait_for_function("window.nearbyArgs?.radius_km===1")
     page.get_by_label("نطاق المسافة").select_option("5")
     page.wait_for_function("window.nearbyArgs?.radius_km===5")
     page.get_by_role("button",name="إلغاء تحديد الموقع").click()
@@ -89,6 +101,18 @@ with sync_playwright() as p:
     assert page.evaluate("window.saved.latitude")==41.021
     page.get_by_text("تم حفظ حالة الفرع وموقعه.").wait_for()
     assert page.locator("select[name=state]").is_enabled()
+    page.goto(base+"/marketing-test")
+    page.locator("select[name=kind]").select_option("rewards")
+    page.locator("button[type=submit]").click()
+    page.wait_for_function("window.adSaved?.kind==='rewards'")
+    assert page.evaluate("window.adSaved.radius_km")==2
+    page.get_by_text("تم إطلاق الحملة التجريبية بدون دفع.").wait_for()
+    assert page.get_by_text("نقرات على الإعلان").is_visible()
+    assert not page.locator("button[type=submit]").is_enabled()
+    page.on("dialog",lambda d:d.accept())
+    page.get_by_role("button",name="إنهاء الحملة").click()
+    page.get_by_text("تم إنهاء الحملة.").wait_for()
+    assert page.locator("button[type=submit]").is_enabled()
     assert not errors,errors
     print("PASS: guest browsing, salon-specific route, passwordless signup request, QR generation/download, hide page, mobile viewport, no JS errors")
     browser.close()

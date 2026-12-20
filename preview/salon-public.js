@@ -1,6 +1,6 @@
 import {createClient} from './supabase.js';
-import {el,link,price,rewardText,requestedSalon,requestedBranch,salonUrl,presenceDetails} from './salon-shared.js?v=012';
-import {mountSalonDirectory} from './salon-directory.js?v=012';
+import {el,link,price,rewardText,requestedSalon,requestedBranch,salonUrl,presenceDetails} from './salon-shared.js?v=013';
+import {mountSalonDirectory} from './salon-directory.js?v=013';
 const db=createClient('https://lhgkplxlupbmlmuaqykt.supabase.co','sb_publishable_xOhFBYhtDb48uyxH9YmoCQ_ZdX71t_m',{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'barber-public-guest'}});
 const root=document.querySelector('#salonContent'),shop=requestedSalon(),selectedBranch=requestedBranch();
 function unavailable(msg){root.replaceChildren(el('h1',msg),link('العودة إلى دليل الصالونات','./salon.html','salon-action'))}
