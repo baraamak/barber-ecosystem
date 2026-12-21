@@ -1,4 +1,4 @@
-import {el,link,price,uuid} from './salon-shared.js?v=016';
+import {el,link,price,uuid} from './salon-shared.js?v=017';
 import {qrMatrix} from './qr-local.js';
 const labels={available:'متاح للحجز',pending:'بانتظار التأكيد',confirmed:'محجوز',completed:'مكتمل',cancelled:'ملغى',no_show:'لم يحضر'};
 const errors={not_authorized:'لا تملك صلاحية الوصول إلى هذا الفرع.',invalid_email:'أدخل بريداً إلكترونياً صحيحاً.',invalid_invite:'الدعوة غير صالحة أو منتهية أو ليست مخصصة لبريدك.',cashier_verified_required:'أكد بريدك الإلكتروني وسجّل الدخول بحساب كاشير.',invalid_pairing:'رمز الربط منتهي أو مستخدم. اطلب رابطاً جديداً من صاحب الصالون.',invalid_timezone:'اختر منطقة زمنية صحيحة.',invite_limit:'بلغت الحد الأقصى للدعوات المعلقة.',device_limit:'بلغت الحد الأقصى للشاشات المرتبطة بهذا الفرع.'};
@@ -66,7 +66,7 @@ export function mountOpsOwner(db,root){
  return load;
 }
 
-export function mountCashier(db,root){
+export function mountCashier(db,root,onAccess=()=>{}){
  root.replaceChildren();const h=el('h1','الكاشير'),desc=el('p','عرض الحجوزات والفواتير المسجلة فقط. لا تُعدَّل البيانات من هنا.','muted');const status=el('p','','muted');status.setAttribute('role','status');
  const join=box('ربط حسابك بالفرع'),form=el('form',null,'salon-owner-form'),code=input('code');code.dir='ltr';code.required=true;code.placeholder='رمز الدعوة من صاحب المحل';const joinButton=el('button','ربط حساب الكاشير','primary');joinButton.type='submit';form.append(field('رمز الدعوة',code),joinButton);join.append(form);
  const select=el('select');select.setAttribute('aria-label','الفرع');const toolbar=el('div',null,'ops-toolbar');toolbar.append(field('الفرع',select),action('تحديث',()=>void load()));const body=el('div');root.append(h,desc,join,toolbar,status,body);
@@ -77,8 +77,8 @@ export function mountCashier(db,root){
   for(const [title,day] of [['حجوزات اليوم',d.today],['حجوزات الغد',d.tomorrow]]){body.append(el('h2',title+' · '+translatedDate(day)));const rows=(d.appointments||[]).filter(a=>isOn(a,day,zone));if(rows.length)body.append(table(['الوقت','الزبون','الحلاق','الخدمة','الحالة','قيمة الحجز'],rows.map(a=>[formatTime(a.starts_at,zone),a.customer,a.barber,a.service,state(a.status),money(a.booking_price,a.booking_currency)])));else body.append(el('p','لا حجوزات.','ops-empty'))}
   body.append(el('p','قيمة الحجز ليست فاتورة نهائية. إجمالي اليوم يستند إلى الإيصالات المثبتة فقط؛ يعرض الجدول حتى 300 سجل لكل نوع. آخر تحديث: '+formatTime(d.generated_at,zone),'ops-note'));
  }
- async function load(){if(busy)return;const n=++seq;busy=true;select.disabled=true;status.textContent='جارٍ تحديث بيانات الكاشير…';try{branches=await opsRpc(db,'ops_cashier_branches')||[];if(n!==seq)return;if(!branches.some(b=>b.id===branch))branch=branches[0]?.id||null;select.replaceChildren(...branches.map(b=>new Option(b.shop+' / '+b.name,b.id)));if(branch){select.value=branch;const d=await opsRpc(db,'ops_cashier_data',{branch});if(n===seq){render(d);status.textContent='محدث الآن · '+d.shop+' / '+d.branch}}else {body.replaceChildren();status.textContent='لا توجد صلاحية كاشير نشطة. اطلب دعوة من صاحب المحل.'}}
-  catch(e){body.replaceChildren();status.textContent=msg(e)}finally{busy=false;select.disabled=!branches.length;}}
+ async function load(){if(busy)return;const n=++seq;busy=true;select.disabled=true;status.textContent='جارٍ تحديث بيانات الكاشير…';try{branches=await opsRpc(db,'ops_cashier_branches')||[];if(n!==seq)return;if(!branches.some(b=>b.id===branch))branch=branches[0]?.id||null;select.replaceChildren(...branches.map(b=>new Option(b.shop+' / '+b.name,b.id)));if(branch){select.value=branch;const d=await opsRpc(db,'ops_cashier_data',{branch});if(n===seq){render(d);onAccess(true);status.textContent='محدث الآن · '+d.shop+' / '+d.branch}}else {body.replaceChildren();onAccess(false);status.textContent='لا توجد صلاحية كاشير نشطة. اطلب دعوة من صاحب المحل.'}}
+  catch(e){body.replaceChildren();onAccess(false);status.textContent=msg(e)}finally{busy=false;select.disabled=!branches.length;}}
  select.onchange=()=>{branch=select.value;body.replaceChildren();void load()};
  form.onsubmit=async e=>{e.preventDefault();const id=uuid(code.value.trim());if(!id){status.textContent='أدخل رمز الدعوة كاملاً.';return}joinButton.disabled=true;try{await opsRpc(db,'ops_cashier_join',{code:id});code.value='';await load()}catch(e){status.textContent=msg(e)}finally{joinButton.disabled=false}};
  const timer=setInterval(()=>{if(!document.hidden)void load()},30000);window.addEventListener('pagehide',()=>clearInterval(timer),{once:true});window.addEventListener('online',()=>void load());document.addEventListener('visibilitychange',()=>{if(!document.hidden)void load()});return load;
