@@ -10,6 +10,10 @@ insert into public.profiles(id,display_name,account_type) values
 ('8be10000-0000-4000-8000-000000000003','Customer','customer'),
 ('8be10000-0000-4000-8000-000000000004','Other supplier','supplier');
 insert into private.platform_ad_admins(user_id) values('8be10000-0000-4000-8000-000000000001');
+update auth.users set email_confirmed_at=now() where id='8be10000-0000-4000-8000-000000000001';
+insert into auth.mfa_factors(id,user_id,factor_type,status,created_at,updated_at) values('8be90000-0000-4000-8000-00000000aa01','8be10000-0000-4000-8000-000000000001','totp','verified',now(),now());
+insert into auth.sessions(id,user_id,aal,factor_id,created_at,updated_at) values('8be90000-0000-4000-8000-00000000aa02','8be10000-0000-4000-8000-000000000001','aal2','8be90000-0000-4000-8000-00000000aa01',now(),now());
+select set_config('request.jwt.claims','{"aal":"aal2","session_id":"8be90000-0000-4000-8000-00000000aa02"}',true);
 set local role authenticated;
 select set_config('request.jwt.claim.sub','8be10000-0000-4000-8000-000000000001',true);
 do $$ begin

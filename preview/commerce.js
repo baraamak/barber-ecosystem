@@ -1,8 +1,8 @@
-import {el,link,price} from './salon-shared.js?v=019';
+import {el,link,price} from './salon-shared.js?v=020';
 export const audiences={guest:'زوار الدليل العام',customer:'الزبائن',barber:'الحلاقون',shop_owner:'أصحاب الصالونات',supplier:'متاجر الأدوات',cashier:'موظفو الكاشير',tablet:'شاشات الصالونات'};
 const modes={direct:'إعلانات مباشرة فقط',google_fallback:'مباشرة أولاً ثم Google مستقبلاً',google_only:'Google فقط (غير متصل)',off:'إيقاف الإعلانات'};
 const categories={tools:'أدوات وأجهزة الحلاقة',care:'منتجات العناية',furniture:'أثاث وتجهيزات',consumables:'مستلزمات استهلاكية',other:'أخرى'};
-const states={awaiting_payment:'بانتظار ربط الدفع',active_trial:'نشط تجريبياً — بدون دفع',expired:'منتهٍ',stopped:'موقوف',cancelled:'ملغى'};
+const states={awaiting_payment:'بانتظار ربط الدفع',active_trial:'نشط تجريبياً — بدون دفع',active_paid:'نشط مدفوع',expired:'منتهٍ',stopped:'موقوف',cancelled:'ملغى'};
 const err={not_authorized:'لا تملك الصلاحية.',price_changed:'تغير السعر. حدّث البيانات قبل إعادة الطلب.',slot_unavailable:'هذا الجمهور لا يستقبل إعلانات مباشرة الآن.',request_limit:'لديك عشرة طلبات معلقة. ألغِ طلباً قبل إنشاء آخر.',product_limit:'الحد التجريبي 100 منتج لكل متجر.'};
 const say=e=>err[e?.message]||'تعذر إتمام العملية. تحقق من البيانات والاتصال.';
 function button(text,fn,cls){const b=el('button',text,cls);b.type='button';b.onclick=fn;return b}
@@ -75,8 +75,9 @@ export function mountBannerConsole(db,root,isAdmin){
   history.replaceChildren();if(!campaigns.length)history.append(el('p','لا توجد طلبات إعلانية بعد.','muted'));
   for(const c of campaigns){const card=el('article',null,'card ad-history-card'),head=el('div',null,'ad-history-head');head.append(el('strong',c.advertiser+' · '+c.title),el('span',states[c.status]||c.status,'ad-state'));card.append(head,el('p',audiences[c.audience]+' · '+c.days+' أيام · '+(c.quoted_total==null?'السعر لم يحدد':price(c.quoted_total,c.currency)),'muted'));if(c.message)card.append(el('p',c.message));const img=safeImage(c.image_data);if(img)card.append(img);
    const stats=el('div',null,'ad-stats');for(const [label,num] of [['ظهور تقديري',c.impressions],['نقرات تقديرية',c.clicks]]){const i=el('div');i.append(el('strong',String(num||0)),el('small',label));stats.append(i)}card.append(stats);
+   if(c.status==='awaiting_payment'&&c.quoted_total!=null&&c.currency==='TRY'){card.append(el('p',c.approved_for_payment_at?'تمت مراجعة الإعلان؛ ينتظر ربط بوابة الدفع.':'بانتظار مراجعة المحتوى قبل الدفع.','muted'));if(isAdmin)card.append(button(c.approved_for_payment_at?'إلغاء الموافقة على الدفع':'الموافقة على الإعلان للدفع',()=>mutate('banner_payment_review',{campaign:c.id,approved:!c.approved_for_payment_at},'تم تحديث مراجعة الإعلان. لم يتم تحصيل أي مبلغ.')));}
    if(isAdmin&&c.status==='awaiting_payment')card.append(button('تفعيل تجريبي دون دفع',()=>mutate('banner_activate_trial',{campaign:c.id},'تم تفعيل إعلان تجريبي.',true),'primary'));
-   if(['awaiting_payment','active_trial'].includes(c.status))card.append(button(c.status==='awaiting_payment'?'إلغاء الطلب':'إيقاف الإعلان',()=>mutate('banner_stop',{campaign:c.id},'تم إيقاف الطلب.',true)));
+   if(['awaiting_payment','active_trial','active_paid'].includes(c.status))card.append(button(c.status==='awaiting_payment'?'إلغاء الطلب':'إيقاف الإعلان',()=>mutate('banner_stop',{campaign:c.id},'تم إيقاف الطلب.',true)));
    history.append(card);
   }
  }
@@ -99,10 +100,10 @@ export async function mountBanner(db,slot,{accessKey=null}={}){
  if(!slot)return;clearBanner(slot);const state={};bannerStates.set(slot,state);
  let viewer;try{if(!accessKey){viewer=sessionStorage.getItem('barber.bannerViewer.v1');if(!viewer){viewer=crypto.randomUUID();sessionStorage.setItem('barber.bannerViewer.v1',viewer)}}}catch{return;}
  try{const data=await rpc(db,accessKey?'ops_device_banner_pick':'banner_pick',accessKey?{access_key:accessKey}:{viewer});if(bannerStates.get(slot)!==state)return;
- slot.dataset.source=data?.source||'empty';if(data?.source!=='direct_trial'||!data.creative)return;
+ slot.dataset.source=data?.source||'empty';if(!['direct_trial','direct_paid'].includes(data?.source)||!data.creative)return;
  const ad=data.creative;slot.removeAttribute('aria-hidden');slot.classList.add('banner-active');document.body.classList.add('has-active-banner');
  const panel=el('div',null,'banner-panel'),img=safeImage(ad.image_data);if(img)panel.append(img);
- const body=el('div',null,'banner-copy');body.append(el('small','إعلان تجريبي · '+ad.advertiser,'banner-label'),el('strong',ad.title),el('span',ad.message||''));panel.append(body);
+ const body=el('div',null,'banner-copy');body.append(el('small',(data.source==='direct_paid'?'إعلان ممول · ':'إعلان تجريبي · ')+ad.advertiser,'banner-label'),el('strong',ad.title),el('span',ad.message||''));panel.append(body);
  const event=clicked=>rpc(db,accessKey?'ops_device_banner_event':'banner_event',accessKey?{access_key:accessKey,campaign:ad.id,clicked}:{campaign:ad.id,viewer,clicked}).catch(()=>{});
  let viewed=false;const impression=()=>{if(viewed||bannerStates.get(slot)!==state)return Promise.resolve();viewed=true;return event(false)};
  const target=validUrl(ad.target_url);if(target){const a=link('التفاصيل',target,'salon-action');a.target='_blank';a.rel='noopener noreferrer sponsored';a.addEventListener('click',()=>{void impression().then(()=>event(true))});panel.append(a)}

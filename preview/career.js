@@ -1,4 +1,4 @@
-import {readImage,safeImage} from './commerce.js?v=019';
+import {readImage,safeImage} from './commerce.js?v=020';
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
 const add=(p,...xs)=>{p.append(...xs);return p};
 const card=(title,...xs)=>add(el('article',null,'card hiring-card'),el('h2',title),...xs);
