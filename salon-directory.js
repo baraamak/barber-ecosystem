@@ -1,4 +1,4 @@
-import {el,link,salonUrl,presenceDetails,rewardText} from './salon-shared.js?v=013';
+import {el,link,salonUrl,presenceDetails,rewardText} from './salon-shared.js?v=014';
 export function mountSalonDirectory(db,root,{authenticated=false}={}){
  const form=el('form',null,'salon-search'),input=el('input'),button=el('button','بحث','primary');
  input.type='search';input.placeholder='اسم الصالون أو المدينة أو الخدمة';input.setAttribute('aria-label','البحث عن صالون');input.maxLength=120;button.type='submit';form.append(input,button);
@@ -24,6 +24,7 @@ export function mountSalonDirectory(db,root,{authenticated=false}={}){
   if(ad)for(const a of actions.querySelectorAll('a'))a.addEventListener('click',e=>{
    if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;
    e.preventDefault();const dest=a.href;
+   try{localStorage.setItem('barber.adReferral.v1',JSON.stringify({campaign:row.campaign_id,viewer,at:Date.now()}))}catch{}
    Promise.race([Promise.resolve(db.rpc('local_ad_click',{campaign:row.campaign_id,viewer})).catch(()=>{}),new Promise(resolve=>setTimeout(resolve,700))]).finally(()=>{location.href=dest});
   });
   card.append(actions);return card;

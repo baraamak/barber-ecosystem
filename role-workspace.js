@@ -1,4 +1,4 @@
-import {completeVisit} from './rewards.js';
+import {completeVisit} from './rewards.js?v=014';
 // Role-specific booking workspace. The server remains the authority for every mutation.
 export async function openWorkspace(db, role, go, selectedSalon=null, selectedBranch=null) {
   const customer = role === 'customer';
@@ -7,6 +7,7 @@ export async function openWorkspace(db, role, go, selectedSalon=null, selectedBr
   const discoverActions = document.querySelector('#discoverActions');
   const scheduleActions = document.querySelector('#scheduleActions');
   const errors = {
+    offer_quote_changed: 'تغير سعر العرض أو انتهى. حدّث المواعيد وتأكد من السعر الجديد قبل الحجز.',
     active_booking: 'لديك موعد نشط. أكمله أو ألغِه قبل حجز موعد جديد.',
     slot_taken: 'حُجز هذا الوقت للتو. اختر موعداً آخر.',
     invalid_offer: 'اختر خدمة من فرعك وموعداً خلال الساعات الـ٧٢ القادمة.',
@@ -34,10 +35,24 @@ export async function openWorkspace(db, role, go, selectedSalon=null, selectedBr
   city.setAttribute('aria-label','المدينة');
   const service = node('select');
   service.setAttribute('aria-label','الخدمة');
-  const count = node('p', '', 'muted');
+  const offerFilter = node('select');offerFilter.setAttribute('aria-label','العروض');offerFilter.replaceChildren(new Option('كل المواعيد',''),new Option('العروض فقط','offers'));
+ const prefBox=document.querySelector('#marketingPreferences'),pref=document.querySelector('#marketingOptIn'),prefStatus=document.querySelector('#marketingPrefStatus'),alert=document.querySelector('#marketingAlert');
+ let optedIn=false;
+ const offerLabels={first_visit:'عرض الزيارة الأولى',return_20:'عرض العودة',return_30:'عرض العودة',quiet_hours:'عرض ساعات الهدوء'};
+ function showAlert(){
+  if(!alert)return;const total=rows.filter(r=>r.offer_id).length;alert.hidden=!optedIn||!timesReady||!total;
+  alert.replaceChildren();if(!alert.hidden){alert.append(node('strong','عروض مناسبة لك'),node('p',total+' موعد متاح بسعر مخفض ضمن نتائج الحجز.','muted'),button('عرض المواعيد المخفضة',async()=>{offerFilter.value='offers';renderDirectory();}));}
+ }
+ async function setupPreference(){
+  if(!pref||!prefBox)return;prefBox.hidden=false;pref.disabled=true;
+  try{optedIn=Boolean(await rpc('marketing_preference',{}));pref.checked=optedIn;pref.disabled=false;showAlert();}
+  catch{prefStatus.textContent='تعذر تحميل التفضيلات. أعد فتح التطبيق.';return;}
+  pref.onchange=async()=>{const desired=pref.checked;pref.disabled=true;try{optedIn=Boolean(await rpc('marketing_preference',{enabled:desired}));prefStatus.textContent=optedIn?'التنبيهات داخل التطبيق مفعّلة.':'تم إيقاف التنبيهات التسويقية.';}catch{prefStatus.textContent='تعذر حفظ التفضيل.';}finally{pref.checked=optedIn;pref.disabled=false;showAlert();}};
+ }
+ const count = node('p', '', 'muted');
   count.setAttribute('aria-live','polite');
   const filters = node('div', null, 'booking-filters');
-  filters.append(search,city,service);
+  filters.append(search,city,service,offerFilter);
   const normalize = text => String(text ?? '').normalize('NFKC').toLocaleLowerCase('ar').trim();
   function setOptions(select, label, values) {
     const old=select.value;
@@ -74,6 +89,7 @@ export async function openWorkspace(db, role, go, selectedSalon=null, selectedBr
     const matches=rows.filter(r=>
       (!city.value || r.city===city.value) &&
       (!service.value || r.service===service.value) &&
+      (offerFilter.value!=='offers' || !!r.offer_id) &&
       (!q || normalize([r.shop,r.branch,r.city,r.service,r.barber].join(' ')).includes(q))
     ).sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at));
     directory.replaceChildren();
@@ -86,13 +102,19 @@ export async function openWorkspace(db, role, go, selectedSalon=null, selectedBr
       const e=card([row.shop,row.branch].filter(Boolean).join(' · '),[row.city,row.service,row.barber].filter(Boolean).join(' · '));
       const details=node('div',null,'slot-details');
       details.append(node('strong',displayDate(row.starts_at)),node('span',row.price+' '+row.currency,'slot-price'));
+      if(row.offer_id){e.append(node('span',offerLabels[row.offer_kind]+' · خصم '+row.offer_percent+'%','ad-badge'));details.append(node('s',row.regular_price+' '+row.currency,'muted'));}
       e.append(details);
       const book=button('حجز الموعد',async()=>{
         if(busy || !agendaReady || activeBooking) return;
         if(!confirm('تأكيد '+row.service+' مع '+row.barber+' في '+displayDate(row.starts_at)+' مقابل '+row.price+' '+row.currency+'؟'))return;
         busy=true;renderDirectory();
         try{
-          await rpc('mobile_book',{slot:row.id});
+          const params={slot:row.id,expected_price:Number(row.price),offer:row.offer_id??null};
+          try{const a=JSON.parse(localStorage.getItem('barber.adReferral.v1')||'null');const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+           if(a&&Date.now()-a.at>=0&&Date.now()-a.at<86400000&&uuid(a.campaign)&&uuid(a.viewer)){params.ad_campaign=a.campaign;params.ad_viewer=a.viewer;}
+          }catch{}
+          await rpc('mobile_book_with_offer',params);
+          try{localStorage.removeItem('barber.adReferral.v1')}catch{}
           // Block another booking immediately, even if the following read fails.
           activeBooking=true;
           say('تم تأكيد موعدك');go('schedule');
@@ -145,24 +167,24 @@ export async function openWorkspace(db, role, go, selectedSalon=null, selectedBr
   }
   async function refreshTimes(){
     const request=++timesRequest;
-    timesReady=false;count.textContent='';
+    timesReady=false;count.textContent='';showAlert();
     directory.textContent='جارٍ تحميل الأوقات…';
     try{
-      const list=selectedSalon?await rpc('salon_scoped_slots',{salon:selectedSalon,branch_id:selectedBranch}):await rpc('mobile_open_times');
+      const list=await rpc('customer_offer_slots',{salon:selectedSalon,branch_id:selectedBranch});
       if(request!==timesRequest)return;
       if(!Array.isArray(list))throw Error('invalid_response');
       rows=list.filter(r=>Date.parse(r.starts_at)>Date.now());
       setOptions(city,'كل المدن',rows.map(r=>r.city));
       setOptions(service,'كل الخدمات',rows.map(r=>r.service));
-      timesReady=true;renderDirectory();
+      timesReady=true;renderDirectory();showAlert();
     }catch(e){if(request===timesRequest)directory.textContent='تعذر تحميل الأوقات. تحقق من الاتصال ثم اضغط تحديث الأوقات.';}
   }
   scheduleActions.append(button('تحديث المواعيد',customer?()=>Promise.all([refreshAgenda(),refreshTimes()]):refreshAgenda));
   if(customer){
     setOptions(city,'كل المدن',[]);setOptions(service,'كل الخدمات',[]);
-    search.oninput=renderDirectory;city.onchange=renderDirectory;service.onchange=renderDirectory;
+    search.oninput=renderDirectory;city.onchange=renderDirectory;service.onchange=renderDirectory;offerFilter.onchange=renderDirectory;
     discoverActions.append(filters,bookingState,button('مواعيدي',()=>go('schedule')),button('تحديث الأوقات',()=>Promise.all([refreshAgenda(),refreshTimes()])),count);
-    await Promise.all([refreshTimes(),refreshAgenda()]);
+    await Promise.all([refreshTimes(),refreshAgenda(),setupPreference()]);
     return;
   }
   await refreshAgenda();

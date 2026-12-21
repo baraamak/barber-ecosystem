@@ -34,7 +34,7 @@ export async function completeVisit(db,id,onDone=()=>{}){
   if(opts.length){extraBox.append(el('h3','خدمات إضافية مدفوعة'),el('p','أضف فقط الخدمات التي طلبها الزبون وتم تقديمها.','muted'));
    for(const o of opts){const label=el('label',undefined,'checkout-extra');const input=el('input');input.type='checkbox';input.checked=selected.has(o.id);input.setAttribute('aria-label',o.name+' — '+money(o.price,q.currency));input.onchange=()=>{if(input.checked)selected.add(o.id);else selected.delete(o.id);useService=false;void updateQuote()};label.append(input,el('span',o.name),el('strong',money(o.price,q.currency)));extraBox.append(label)}
   }
-  lines.replaceChildren();row('سعر الخدمة المحجوزة',money(q.base??q.gross,q.currency));for(const e of q.extras||[])row(e.name,money(e.price,q.currency));row('إجمالي الخدمات المدفوعة',money(q.gross,q.currency),'receipt-subtotal');
+  lines.replaceChildren();if(Number(q.promotion_discount)>0){row('سعر الخدمة قبل العرض',money(q.regular_base,q.currency));row('خصم العرض المثبّت عند الحجز','− '+money(q.promotion_discount,q.currency),'reward-discount');}row('سعر الخدمة المحجوزة',money(q.base??q.gross,q.currency));for(const e of q.extras||[])row(e.name,money(e.price,q.currency));row('إجمالي الخدمات المدفوعة',money(q.gross,q.currency),'receipt-subtotal');
   if(q.complimentary_service)row('هدية: '+q.complimentary_service.name,'مجاناً','reward-discount');
   if(Number(q.discount)>0)row('خصم من الهدية السابقة','− '+money(q.discount,q.currency),'reward-discount');
   row('المبلغ المطلوب دفعه',money(q.due,q.currency),'receipt-total');
@@ -94,3 +94,4 @@ export function openWallet(db){
  async function refresh(){if(loading||stopped)return;loading=true;refreshButton.disabled=true;try{const rows=await rpc(db,'reward_wallet_v2');if(!Array.isArray(rows))throw Error('invalid_response');data=rows;render();maybePopup()}catch(e){if(!data.length)list.textContent='تعذر تحميل الهدايا. أعد المحاولة.';else say('تعذر تحديث الهدايا.')}finally{loading=false;refreshButton.disabled=false}}
  refreshButton.onclick=refresh;const visibility=()=>{if(!document.hidden)refresh()};document.addEventListener('visibilitychange',visibility);const interval=setInterval(()=>{if(!document.hidden)refresh()},12000);refresh();return ()=>{stopped=true;clearInterval(interval);document.removeEventListener('visibilitychange',visibility)}
 }
+
