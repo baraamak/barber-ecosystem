@@ -1,4 +1,4 @@
-import {el,link,price} from './salon-shared.js?v=017';
+import {el,link,price} from './salon-shared.js?v=018';
 export const audiences={guest:'زوار الدليل العام',customer:'الزبائن',barber:'الحلاقون',shop_owner:'أصحاب الصالونات',supplier:'متاجر الأدوات',cashier:'موظفو الكاشير',tablet:'شاشات الصالونات'};
 const modes={direct:'إعلانات مباشرة فقط',google_fallback:'مباشرة أولاً ثم Google مستقبلاً',google_only:'Google فقط (غير متصل)',off:'إيقاف الإعلانات'};
 const categories={tools:'أدوات وأجهزة الحلاقة',care:'منتجات العناية',furniture:'أثاث وتجهيزات',consumables:'مستلزمات استهلاكية',other:'أخرى'};
