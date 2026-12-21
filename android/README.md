@@ -1,14 +1,10 @@
-# Android Beta 0.20
-A limited, online Android WebView prototype of the existing hosted web application, not a production store release.
-Java 17, Android Gradle Plugin 8.12.0, Gradle 8.13, min API 26, target/compile API 36.
-Provisional package ID com.baraamak.barberecosystem — confirm ownership and naming before first store submission.
-The native wrapper only loads the exact platform HTTPS origin/path; admin opens externally, no JS bridge,
-no cleartext or file access, no third-party cookies. Photo picker and location request need real-device tests.
-Email verification/magic links may open a separate browser; password login must be verified on device.
-No purchase flows or store billing SDK, no push, no verified Android App Links, no app store submission.
-CI produces debug APK for sideload testing and unsigned release APK/AAB (neither release is publishable as-is).
-Keep release signing keys offline or in protected CI secrets; never commit them.
-Run `gradle -p android :app:assembleDebug :app:bundleRelease :app:assembleRelease` with SDK 36.
-Before store submission: final package/branding, device tests, release signing, account deletion workflow + external URL,
-approved privacy policy/data safety forms, store screenshots, support details, content rating, store billing review,
-developer accounts, closed testing if required, and store review. Do not promise approval.
+# Android 0.26-rc1 — final test candidate
+Online Android WebView client of the hosted web application. It is a **test build**, not a store-approved native release. Java 17, AGP 8.12.0, Gradle 8.13, min API 26, target/compile API 36. Package ID: com.baraamak.barberecosystem (confirm before first store submission).
+- Debug APK for sideload testing. A new CI-generated debug key may differ from past beta APKs, so Android may require uninstalling the old **test** client. Online account data is not removed by uninstalling.
+- Release APK/AAB are unsigned, not able to be installed/submitted as-is. Keep production signing keys offline or in protected CI secrets; never commit them.
+- Client permits only the app's exact HTTPS origin/path and listed web pages, denies cleartext, mixed content, file access, arbitrary JS bridges, third-party cookies, and untrusted location/media requests. Admin opens externally in a web browser.
+- Added retry UI for main-page network/server errors, keyboard insets, and bounded PNG QR save via Android's document chooser (device validation pending).
+- Password login, confirmed email, opening magic links in an external browser, location permissions, QR save/share, image picker, back navigation, small screen/tablet, and offline/reconnect must be manually tested on real devices. It shares the hosted release candidate and requires network. No verified App Links, push or native billing SDK.
+- Billing remains disabled. Native subscriptions and boosted ads will need provider-specific official checkout, server token verification, entitlement reconciliation, and compliant store product configuration. AdMob requires its own account/app IDs and native integration.
+- iPhone/iPad test uses Safari (Add to Home Screen). No signed IPA or TestFlight build is provided; native iOS requires Xcode, account/signing, and app review compliance.
+- Before public submission: approved privacy policy, account deletion + external request URL where required, abuse reporting/moderation, store data disclosures, screenshots, signed packages, store products if monetizing, developer accounts and required test track. WebView-only client may not satisfy minimum functionality policies.
