@@ -19,7 +19,9 @@ jobs:
       - run: |
           if command -v google-chrome >/dev/null 2>&1; then
             CHROMIUM_PATH=$(command -v google-chrome) python tests/salon-ui.py
+            CHROMIUM_PATH=$(command -v google-chrome) python tests/commerce-ui.py
           else
             python -m playwright install --with-deps chromium
             python tests/salon-ui.py
+            python tests/commerce-ui.py
           fi
