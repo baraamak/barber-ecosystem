@@ -9,7 +9,7 @@ class Handler(SimpleHTTPRequestHandler):
     def log_message(self,*args):pass
 server=ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=str(root)))
 Thread(target=server.serve_forever,daemon=True).start()
-mock="""export function createClient(){let admin=new URLSearchParams(location.search).get('admin')==='1';return {auth:{getSession:async()=>({data:{session:{user:{email:'test@example.invalid'}}}}),onAuthStateChange:()=>{},signOut:async()=>({})},rpc:async(n,a)=>{if(n==='is_platform_super_admin')return {data:admin};if(!admin)throw Error('unexpected request');if(n==='platform_dashboard')return {data:{accounts:7,verified:4,roles:[{role:'customer',total:3}],daily:[],shop_receipts:[],generated_at:'2026-12-21T00:00Z'}};if(n==='platform_list')return {data:a.kind==='users'?[{id:'1',display_name:'Test account',email:'test@example.invalid',role:'customer',verified:true,review:'clear',note:''}]:[]};if(n==='platform_review'){window.saved=a;return {data:null}};if(n==='banner_settings')return {data:{policies:[{audience:'cashier',mode:'direct',daily_rate:50,currency:'TRY'},{audience:'tablet',mode:'direct',daily_rate:75,currency:'TRY'}],campaigns:[]}};throw Error(n)}}}"""
+mock="""export function createClient(){let admin=new URLSearchParams(location.search).get('admin')==='1',mfa=false,enrolled=new URLSearchParams(location.search).get('enrolled')==='1';return {auth:{getSession:async()=>({data:{session:{user:{email:'test@example.invalid'}}}}),onAuthStateChange:()=>{},signOut:async()=>({}),mfa:{listFactors:async()=>({data:{totp:enrolled?[{id:'factor',status:'verified'}]:[]}}),enroll:async()=>({data:{id:'factor',totp:{qr_code:'data:image/png;base64,',secret:'TEST-ONLY'}}}),challengeAndVerify:async({code})=>{if(code!=='123456')return {error:{message:'bad code'}};mfa=true;enrolled=true;return {data:{}}}}},rpc:async(n,a)=>{if(n==='platform_admin_eligible')return {data:admin};if(n==='is_platform_super_admin')return {data:admin&&mfa};if(!admin)throw Error('unexpected request');if(n==='platform_dashboard')return {data:{accounts:7,verified:4,roles:[{role:'customer',total:3}],daily:[],shop_receipts:[],generated_at:'2026-12-21T00:00Z'}};if(n==='platform_list')return {data:a.kind==='users'?[{id:'1',display_name:'Test account',email:'test@example.invalid',role:'customer',verified:true,review:'clear',note:''}]:[]};if(n==='platform_review'){window.saved=a;return {data:null}};if(n==='banner_settings')return {data:{policies:[{audience:'cashier',mode:'direct',daily_rate:50,currency:'TRY'},{audience:'tablet',mode:'direct',daily_rate:75,currency:'TRY'}],campaigns:[]}};throw Error(n)}}}"""
 with sync_playwright() as p:
     b=p.chromium.launch(**({'executable_path':os.environ['CHROMIUM_PATH']} if os.environ.get('CHROMIUM_PATH') else {}),args=['--no-sandbox'])
     page=b.new_page(viewport={'width':1280,'height':800})
@@ -17,13 +17,17 @@ with sync_playwright() as p:
     page.route('**/supabase.js',lambda r:r.fulfill(content_type='application/javascript',body=mock))
     url=f'http://127.0.0.1:{server.server_port}/admin.html'
     page.goto(url);page.get_by_text('هذا الحساب ليس ضمن الإدارة العليا المعتمدة.').wait_for();assert page.locator('#workspace').is_hidden()
-    page.goto(url+'?admin=1');page.get_by_text('كل الحسابات',exact=True).wait_for();assert page.locator('.metric').first.locator('strong').inner_text()=='7'
+    page.goto(url+'?admin=1');page.get_by_role('button',name='إعداد تطبيق المصادقة').click();assert page.locator('#workspace').is_hidden()
+    page.locator('#mfaForm input').fill('111111');page.locator('#mfaForm button').click();page.get_by_text('تعذر التحقق.',exact=False).wait_for()
+    page.locator('#mfaForm input').fill('123456');page.locator('#mfaForm button').click()
+    page.get_by_text('كل الحسابات',exact=True).wait_for();assert page.locator('.metric').first.locator('strong').inner_text()=='7'
     page.get_by_role('button',name='المستخدمون',exact=True).click();page.get_by_text('Test account').wait_for()
     page.get_by_role('button',name='حالة المراجعة').click();page.locator('#editor select').select_option('review');page.locator('#editor textarea').fill('check');page.locator('#editor').get_by_role('button',name='حفظ').click();page.wait_for_function("window.saved?.state==='review'")
     page.get_by_role('button',name='الإعلانات والمساحات',exact=True).click();page.wait_for_function("document.querySelector('#bannerPolicyForm select').options.length===2")
     page.locator('#bannerPolicyForm select[name=audience]').select_option('tablet');assert page.locator('#bannerPolicyForm input[name=daily_rate]').input_value()=='75'
     page.set_viewport_size({'width':390,'height':844});assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
     page.get_by_role('button',name='تسجيل الخروج').click();assert page.locator('#workspace').is_hidden()
+    page.goto(url+'?admin=1&enrolled=1');page.locator('#mfaForm').wait_for();assert page.locator('#mfaSetup').is_hidden();assert page.locator('#workspace').is_hidden();page.locator('#mfaForm input').fill('123456');page.locator('#mfaForm button').click();page.locator('#workspace').wait_for();assert page.locator('#mfaSecret').inner_text()==''
     assert not errors,errors
     print('PASS: admin authorization, real dashboard values, review action, operational advertising policies, responsive and logout')
     b.close()
