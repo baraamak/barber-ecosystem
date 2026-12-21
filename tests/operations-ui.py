@@ -69,7 +69,7 @@ with sync_playwright() as p:
     page.goto(base+'/index.html')
     page.get_by_text('لا توجد صلاحية كاشير نشطة. اطلب دعوة من صاحب المحل.').wait_for()
     assert page.locator('nav button:visible').count()==1
-    page.get_by_label('رمز الدعوة').fill(code)
+    page.locator('#cashier').get_by_label('رمز الدعوة',exact=True).fill(code)
     page.get_by_role('button',name='ربط حساب الكاشير').click()
     page.get_by_text('Customer two',exact=True).wait_for()
     assert page.get_by_text('Customer one',exact=True).is_visible()
