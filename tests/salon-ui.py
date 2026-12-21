@@ -137,3 +137,7 @@ with sync_playwright() as p:
     print("PASS: guest browsing, salon-specific route, passwordless signup request, QR generation/download, hide page, mobile viewport, no JS errors")
     browser.close()
 server.shutdown()
+
+# Beta 0.25 growth browser tests use a separate isolated server and mocked data.
+import subprocess,sys
+subprocess.run([sys.executable,str(Path(__file__).with_name('growth-ui.py'))],check=True)
