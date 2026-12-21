@@ -1,4 +1,4 @@
-import {el,link,salonUrl,presenceDetails,rewardText} from './salon-shared.js?v=020';
+import {el,link,salonUrl,visitUrl,presenceDetails,rewardText} from './salon-shared.js?v=021';
 export function mountSalonDirectory(db,root,{authenticated=false}={}){
  const form=el('form',null,'salon-search'),input=el('input'),button=el('button','بحث','primary');
  input.type='search';input.placeholder='اسم الصالون أو المدينة أو الخدمة';input.setAttribute('aria-label','البحث عن صالون');input.maxLength=120;button.type='submit';form.append(input,button);
@@ -57,13 +57,13 @@ export function mountSalonOwner(db,root){
   const row=rows.find(s=>s.id===select.value);description.value=row?.description||'';enabled.checked=!!row?.enabled;save.disabled=!row||working;description.disabled=enabled.disabled=!row||working;
   preview.replaceChildren();
   if(!row||!row.enabled)return;
-  const url=salonUrl(row.id);
+  const url=visitUrl(row.id);
   const input=el('input');input.readOnly=true;input.dir='ltr';input.value=url.href;input.setAttribute('aria-label','رابط الصالون');
   const actions=el('div',null,'salon-share-actions');
   const copy=el('button','نسخ الرابط');copy.type='button';copy.onclick=async()=>{try{await navigator.clipboard.writeText(url.href);message.textContent='تم نسخ الرابط.'}catch{input.select();message.textContent='حدد الرابط وانسخه يدوياً.'}};
   const share=el('button','مشاركة');share.type='button';share.hidden=!navigator.share;share.onclick=async()=>{try{await navigator.share({title:row.name,url:url.href})}catch{}};
-  actions.append(copy,share,link('فتح الصفحة',url,'salon-action'));
-  preview.append(el('h3','رابط الصالون ورمز QR'),input,actions);
+  actions.append(copy,share,link('فتح الصفحة',salonUrl(row.id),'salon-action'));
+  preview.append(el('h3','QR التسجيل السريع للزيارة'),el('p','ضع الرمز على الباب أو المرآة. يصل الزبون مباشرة إلى التسجيل والزيارة الخاصة بصالونك.','muted'),input,actions);
   const holder=el('div',null,'salon-qr');preview.append(holder);
   import('./qr-local.js').then(({qrMatrix})=>{
    if(!holder.isConnected)return;

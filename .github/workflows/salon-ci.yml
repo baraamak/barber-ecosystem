@@ -24,6 +24,7 @@ jobs:
             CHROMIUM_PATH=$(command -v google-chrome) python tests/admin-ui.py
             CHROMIUM_PATH=$(command -v google-chrome) python tests/hiring-ui.py
             CHROMIUM_PATH=$(command -v google-chrome) python tests/career-ui.py
+            CHROMIUM_PATH=$(command -v google-chrome) python tests/walkin-ui.py
           else
             python -m playwright install --with-deps chromium
             python tests/salon-ui.py
@@ -32,4 +33,5 @@ jobs:
             python tests/admin-ui.py
             python tests/hiring-ui.py
             python tests/career-ui.py
+            python tests/walkin-ui.py
           fi

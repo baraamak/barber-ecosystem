@@ -1,4 +1,4 @@
-import {completeVisit} from './rewards.js?v=020';
+import {completeVisit} from './rewards.js?v=021';
 // Role-specific booking workspace. The server remains the authority for every mutation.
 export async function openWorkspace(db, role, go, selectedSalon=null, selectedBranch=null) {
   const customer = role === 'customer';
@@ -184,10 +184,13 @@ export async function openWorkspace(db, role, go, selectedSalon=null, selectedBr
     setOptions(city,'كل المدن',[]);setOptions(service,'كل الخدمات',[]);
     search.oninput=renderDirectory;city.onchange=renderDirectory;service.onchange=renderDirectory;offerFilter.onchange=renderDirectory;
     discoverActions.append(filters,bookingState,button('مواعيدي',()=>go('schedule')),button('تحديث الأوقات',()=>Promise.all([refreshAgenda(),refreshTimes()])),count);
+    if(typeof window!=='undefined')window.addEventListener('walkin-change',()=>void refreshAgenda());
     await Promise.all([refreshTimes(),refreshAgenda(),setupPreference()]);
     return;
   }
   await refreshAgenda();
+  if(typeof window!=='undefined')window.addEventListener('walkin-change',()=>void refreshAgenda());
+  if(typeof window!=='undefined'&&!customer)setInterval(()=>{if(!document.hidden&&!document.querySelector('dialog[open]'))void refreshAgenda()},12000);
   const form=document.querySelector('#offerForm'), select=form.elements.service, start=form.elements.start;
   const submit=form.querySelector('button');
   const feedback=node('p','','muted');feedback.setAttribute('aria-live','polite');form.append(feedback);
