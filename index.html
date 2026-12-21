@@ -48,7 +48,7 @@ import {requestedSalon,requestedBranch,salonUrl,link,el} from "./salon-shared.js
 import {mountTargetedOffers} from "./targeted-offers.js?v=014";
 import {mountMarketing} from "./marketing.js?v=014";
 import {mountPresenceOwner} from "./branch-presence.js?v=014";
-import {completeVisit,mountRewardSettings,openWallet} from "./rewards.js";
+import {completeVisit,mountRewardSettings,openWallet} from "./rewards.js?v=014";
 const status=document.getElementById("workspaceList"); status.textContent="جارٍ تحميل مكتبة الاتصال…";
 try {
 const {createClient}=await Promise.race([import("./supabase.js"),new Promise((_,reject)=>setTimeout(()=>reject(new Error("انتهت مهلة تحميل مكتبة Supabase")),12000))]);
