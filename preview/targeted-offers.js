@@ -1,4 +1,4 @@
-import {el} from './salon-shared.js?v=022';
+import {el} from './salon-shared.js?v=023';
 export const offerNames={first_visit:'الزيارة الأولى',return_20:'عودة بعد 20 يوماً',return_30:'عودة بعد 30 يوماً',quiet_hours:'ساعات الهدوء'};
 const messages={not_authorized:'لا تملك صلاحية إدارة الفرع.',branch_not_ready:'فعّل ظهور الفرع في الدليل أولاً.',invalid_offer_campaign:'تحقق من نسبة الخصم والساعات والمنطقة الزمنية.',campaign_exists:'هناك حملة جارية من النوع نفسه لهذا الفرع.'};
 export function mountTargetedOffers(db,root){

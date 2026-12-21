@@ -1,4 +1,4 @@
-import {readImage} from './commerce.js?v=022';
+import {readImage} from './commerce.js?v=023';
 const el=(tag,t,cls)=>{const e=document.createElement(tag);if(t!=null)e.textContent=t;if(cls)e.className=cls;return e};
 const btn=(t,fn,cls)=>{const b=el('button',t,cls);b.type='button';b.onclick=fn;return b};
 async function req(db,action,payload={}){const {data,error}=await db.rpc('visit_review',{action,payload});if(error)throw error;return data}

@@ -28,6 +28,9 @@ select set_config('request.jwt.claim.sub','8be90000-0000-4000-8000-000000000001'
 select public.banner_payment_review(current_setting('test.payment_banner')::uuid,true);
 reset role;
 -- Only the rollback fixture enables a simulated provider.
+update private.revenue_entities set legal_name='Fixture Individual' where id=(select planned_entity from private.revenue_preferences where singleton);
+update private.revenue_accounts set setup_state='ready_for_review' where channel='web_gateway' and entity_id=(select planned_entity from private.revenue_preferences where singleton);
+select private.revenue_connect((select id from private.revenue_accounts where channel='web_gateway' and entity_id=(select planned_entity from private.revenue_preferences where singleton)),'fixture','fixture-merchant');
 update private.payment_configuration set provider='fixture',enabled=true where singleton;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','8bd10000-0000-4000-8000-000000000001',true);
