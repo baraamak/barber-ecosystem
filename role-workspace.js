@@ -1,4 +1,4 @@
-import {completeVisit} from './rewards.js?v=015';
+import {completeVisit} from './rewards.js?v=016';
 // Role-specific booking workspace. The server remains the authority for every mutation.
 export async function openWorkspace(db, role, go, selectedSalon=null, selectedBranch=null) {
   const customer = role === 'customer';
