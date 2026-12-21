@@ -1,4 +1,4 @@
-import {el,price} from './salon-shared.js?v=021';
+import {el,price} from './salon-shared.js?v=022';
 const label=(t,control)=>{const l=el('label',t);l.append(control);return l};
 const button=(t,fn,cls)=>{const b=el('button',t,cls);b.type='button';b.onclick=fn;return b};
 const messages={active_booking:'لديك موعد أو زيارة نشطة. أكملها من مواعيدي أولاً.',barber_busy:'الحلاق لديه موعد متداخل؛ اتفق معه على وقت آخر أو اختر حلاقاً آخر.',verified_customer_required:'أكد بريدك الإلكتروني وسجّل الدخول بحساب زبون.',invoice_changed:'تغيرت الفاتورة أو انتهت صلاحيتها. اطلب من الحلاق إعادة إرسالها.',checkout_quote_changed:'تغير السعر أو الهدية. اطلب من الحلاق إرسال الفاتورة من جديد.',visit_unavailable:'الفرع أو الخدمة أو الحلاق غير متاح حالياً.',not_authorized:'لا تملك صلاحية اعتماد هذه الفاتورة.'};

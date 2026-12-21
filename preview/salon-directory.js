@@ -1,4 +1,4 @@
-import {el,link,salonUrl,visitUrl,presenceDetails,rewardText} from './salon-shared.js?v=021';
+import {el,link,salonUrl,visitUrl,presenceDetails,rewardText} from './salon-shared.js?v=022';
 export function mountSalonDirectory(db,root,{authenticated=false}={}){
  const form=el('form',null,'salon-search'),input=el('input'),button=el('button','بحث','primary');
  input.type='search';input.placeholder='اسم الصالون أو المدينة أو الخدمة';input.setAttribute('aria-label','البحث عن صالون');input.maxLength=120;button.type='submit';form.append(input,button);

@@ -20,6 +20,7 @@ const role=new URLSearchParams(location.search).get('role')||'barber',location1=
 let data={posts:role==='barber'?[candidate]:[],branches:role==='shop_owner'?[{id:'branch',name:'Test salon / Main',location:location1}]:[],ads:[],interests:[],policy:{daily_rate:50,currency:'TRY'}},reviewed=false;
 return {auth:{getSession:async()=>({data:{session:{user:{id:'actor',email:'test@example.invalid'}}}}),onAuthStateChange:()=>{},signOut:async()=>({})},from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{id:'actor'}}),single:async()=>({data:{display_name:'Test',account_type:role}})})})}),
 rpc:async(n,a={})=>{
+if(n==='visit_review'){const row={appointment_id:'booking',barber:'Test barber',shop:'Test salon',service:'Haircut',completed_at:'2026-12-21',salon_stars:reviewed?4:null,barber_stars:reviewed?5:null};if(a.action==='list')return {data:[row]};if(a.action==='detail')return {data:row};if(a.action==='submit'){window.rating=a.payload;reviewed=true;return {data:{}}};if(a.action==='pending')return {data:null};if(a.action==='photo_settings')return {data:[]}}
 if(n==='barber_rating'){if(a.action==='barber_list')return {data:{summary:{total:2,average:4.5,distribution:[0,0,0,1,1]},reviews:[{stars:5,comment:'Good service',shop:'Test salon',created_at:'2026-12-21'}]}};if(a.action==='customer_list')return {data:[{appointment_id:'booking',barber:'Test barber',shop:'Test salon',service:'Haircut',completed_at:'2026-12-21',stars:reviewed?5:null,comment:'Great'}]};if(a.action==='submit'){window.rating=a.payload;reviewed=true;return {data:{}}}}
 if(n==='hiring'){const x=a.payload;switch(a.action){case 'settings':return {data};case 'locations':return {data:[location1,location2]};case 'search':window.lastSearch=x;return {data:[role==='barber'?vacancy:candidate]};case 'interest_send':window.interest=x;vacancy.contacted=true;return {data:{}};case 'save':window.post=x;data.posts=[{...candidate,...x,id:'candidate'}];return {data:{}};case 'ad_request':window.ad=x;data.ads=[{...x,state:'awaiting_payment',quoted_total:x.expected_total}];return {data:{}};case 'branch_location':window.branchLoc=x;return {data:{}}}}
 if(n==='banner_pick')return {data:{source:'empty'}};if(n==='is_platform_super_admin'||n==='is_platform_ad_admin'||n==='marketing_preference')return {data:false};return {data:[]};
@@ -55,11 +56,14 @@ with sync_playwright() as p:
     page.goto(base+'/index.html?role=customer')
     page.get_by_role('button',name='تقييم الحلاقة',exact=True).click()
     assert page.locator('nav button[data-page=hiring]').is_hidden()
-    page.locator('#ratings select[name=stars]').select_option('5')
-    page.locator('#ratings textarea[name=comment]').fill('Great')
+    page.get_by_role('button',name='تقييم الزيارة').click()
+    page.get_by_role('radio',name='تقييم الصالون · 4 من 5').click()
+    page.get_by_role('radio',name='تقييم الحلاق · 5 من 5').click()
+    page.get_by_label('ملاحظتك للحلاق').fill('Great')
     page.get_by_role('button',name='إرسال التقييم').click()
-    page.wait_for_function("window.rating?.stars===5")
-    page.get_by_text('★ 5 / 5 · تم التقييم',exact=True).wait_for()
+    page.wait_for_function("window.rating?.barber_stars===5 && window.rating?.salon_stars===4")
+    page.get_by_role('button',name='تم',exact=True).click()
+    page.get_by_text('الحلاق: ★ 5 / 5',exact=True).wait_for()
     page.goto(base+'/hiring-test?role=shop_owner')
     page.get_by_text('Experienced barber',exact=True).wait_for()
     assert page.get_by_text('إعلان ممول تجريبي',exact=True).is_visible()
