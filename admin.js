@@ -1,6 +1,6 @@
 import {createClient} from './supabase.js';
-import {mountHiringAdmin} from './hiring.js?v=021';
-import {mountBannerConsole,audiences} from './commerce.js?v=021';
+import {mountHiringAdmin} from './hiring.js?v=022';
+import {mountBannerConsole,audiences} from './commerce.js?v=022';
 const db=createClient('https://lhgkplxlupbmlmuaqykt.supabase.co','sb_publishable_xOhFBYhtDb48uyxH9YmoCQ_ZdX71t_m');
 const $=id=>document.getElementById(id),content=$('content'),status=$('status'),editor=$('editor'),fields=$('editorFields');
 const pages={overview:'نظرة عامة',users:'المستخدمون',organizations:'المؤسسات والاشتراكات',shops:'الصالونات',branches:'الفروع',stores:'متاجر الأدوات',products:'المنتجات',plans:'خطط الاشتراك',markets:'المدن والأسواق',ads:'الإعلانات والمساحات',banners:'سجل الإعلانات',campaigns:'الحملات المحلية',hiring:'التوظيف والتقييمات',payments:'المدفوعات',audit:'سجل الإدارة'};

@@ -1,8 +1,8 @@
 import {createClient} from './supabase.js';
-import {el,link,price,rewardText,requestedSalon,requestedBranch,salonUrl,visitUrl,presenceDetails} from './salon-shared.js?v=021';
-import {mountSalonDirectory} from './salon-directory.js?v=021';
+import {el,link,price,rewardText,requestedSalon,requestedBranch,salonUrl,visitUrl,presenceDetails} from './salon-shared.js?v=022';
+import {mountSalonDirectory} from './salon-directory.js?v=022';
 const db=createClient('https://lhgkplxlupbmlmuaqykt.supabase.co','sb_publishable_xOhFBYhtDb48uyxH9YmoCQ_ZdX71t_m',{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'barber-public-guest'}});
-import {mountBanner} from './commerce.js?v=021';
+import {mountBanner} from './commerce.js?v=022';
 void mountBanner(db,document.querySelector('[data-ad-slot="bottom"]'));
 const root=document.querySelector('#salonContent'),shop=requestedSalon(),selectedBranch=requestedBranch();
 function unavailable(msg){root.replaceChildren(el('h1',msg),link('العودة إلى دليل الصالونات','./salon.html','salon-action'))}
