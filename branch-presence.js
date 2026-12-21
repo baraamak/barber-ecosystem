@@ -1,4 +1,4 @@
-import {el,receptionStates} from './salon-shared.js?v=016';
+import {el,receptionStates} from './salon-shared.js?v=017';
 export function mountPresenceOwner(db,root){
  const form=root.querySelector('form'),branch=form.elements.branch,state=form.elements.state,note=form.elements.note,wait=form.elements.wait,valid=form.elements.valid,lat=form.elements.latitude,lon=form.elements.longitude,save=form.querySelector('[type=submit]'),status=root.querySelector('[role=status]'),locationButton=root.querySelector('#branchLocation'),clear=root.querySelector('#branchClearLocation'),waitLabel=wait.closest('label');
  let rows=[],busy=false,loading=false,locating=false;

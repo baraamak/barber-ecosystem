@@ -27,11 +27,11 @@ class Handler(SimpleHTTPRequestHandler):
 server=ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=str(root)))
 Thread(target=server.serve_forever,daemon=True).start()
 base=f'http://127.0.0.1:{server.server_port}'
-mock=common+"""let linked=false;
+mock=common+"""let linked=false;const ad=title=>({source:'direct_trial',creative:{id:'campaign',advertiser:'Test brand',title,message:'Demo'}});
 export function createClient(){return {
  auth:{getSession:async()=>({data:{session:{user:{id:'employee',email:'cashier@example.invalid'}}}}),signOut:async()=>({}),onAuthStateChange:()=>{}},
  from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{id:'employee'}}),single:async()=>({data:{display_name:'Employee',account_type:'cashier'}})})})}),
- rpc:async(n,a)=>{if(n==='is_platform_ad_admin')return {data:false};if(n==='ops_cashier_branches')return {data:linked?bs:[]};if(n==='ops_cashier_join'){window.join=a;linked=true;return {data:null}};if(n==='ops_cashier_data')return {data:cashier};if(n==='ops_device_pair'){window.pair=a;return {data:key}};if(n==='ops_device_data'){window.access=a;return {data:window.revoked?null:overview}};throw Error(n)}
+ rpc:async(n,a)=>{if(n==='is_platform_ad_admin')return {data:false};if(n==='ops_cashier_branches')return {data:linked?bs:[]};if(n==='ops_cashier_join'){window.join=a;linked=true;return {data:null}};if(n==='ops_cashier_data')return {data:cashier};if(n==='ops_device_pair'){window.pair=a;return {data:key}};if(n==='banner_pick')return {data:linked?ad('Cashier banner'):{source:'empty'}};if(n==='ops_device_banner_pick')return {data:a.access_key===key&&!window.revoked?ad('Tablet banner'):{source:'empty'}};if(n==='banner_event'||n==='ops_device_banner_event')return {data:null};if(n==='ops_device_data'){window.access=a;return {data:window.revoked?null:overview}};throw Error(n)}
 }}
 """
 with sync_playwright() as p:
@@ -53,8 +53,11 @@ with sync_playwright() as p:
     page.goto(link)
     assert page.get_by_label('رمز الربط').input_value()==code
     assert '#pair=' not in page.url
+    assert page.locator('#overviewAdSlot').is_hidden()
     page.get_by_role('button',name='ربط الشاشة').click()
     page.locator('.ops-days').wait_for()
+    page.get_by_text('Tablet banner',exact=True).wait_for()
+    assert page.evaluate("document.querySelector('.screen-content').getBoundingClientRect().bottom<=document.querySelector('#overviewAdSlot').getBoundingClientRect().top+1")
     assert page.get_by_text('Barber A',exact=True).count()==2
     assert page.get_by_text('متاح للحجز',exact=True).count()>=2
     assert 'Customer one' not in page.locator('body').inner_text()
@@ -65,6 +68,7 @@ with sync_playwright() as p:
     page.get_by_role('button',name='تحديث',exact=True).click()
     page.get_by_text('انتهى ربط الشاشة أو ألغاه صاحب الصالون. اطلب رابطاً جديداً.').wait_for()
     assert page.locator('.ops-days').count()==0
+    assert page.locator('#overviewAdSlot').is_hidden()
     page.set_viewport_size({'width':390,'height':844})
     page.goto(base+'/index.html')
     page.get_by_text('لا توجد صلاحية كاشير نشطة. اطلب دعوة من صاحب المحل.').wait_for()
@@ -73,7 +77,9 @@ with sync_playwright() as p:
     page.get_by_role('button',name='ربط حساب الكاشير').click()
     page.get_by_text('Customer two',exact=True).wait_for()
     assert page.get_by_text('Customer one',exact=True).is_visible()
+    page.get_by_text('Cashier banner',exact=True).wait_for()
     assert page.locator('.ops-total').count()==1
+    assert page.evaluate("document.querySelector('.content').getBoundingClientRect().bottom<=document.querySelector('[data-ad-slot=bottom]').getBoundingClientRect().top+1")
     assert page.evaluate('window.join.code')==code
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
     assert not errors,errors

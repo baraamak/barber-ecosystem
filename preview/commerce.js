@@ -1,5 +1,5 @@
-import {el,link,price} from './salon-shared.js?v=016';
-export const audiences={guest:'زوار الدليل العام',customer:'الزبائن',barber:'الحلاقون',shop_owner:'أصحاب الصالونات',supplier:'متاجر الأدوات'};
+import {el,link,price} from './salon-shared.js?v=017';
+export const audiences={guest:'زوار الدليل العام',customer:'الزبائن',barber:'الحلاقون',shop_owner:'أصحاب الصالونات',supplier:'متاجر الأدوات',cashier:'موظفو الكاشير',tablet:'شاشات الصالونات'};
 const modes={direct:'إعلانات مباشرة فقط',google_fallback:'مباشرة أولاً ثم Google مستقبلاً',google_only:'Google فقط (غير متصل)',off:'إيقاف الإعلانات'};
 const categories={tools:'أدوات وأجهزة الحلاقة',care:'منتجات العناية',furniture:'أثاث وتجهيزات',consumables:'مستلزمات استهلاكية',other:'أخرى'};
 const states={awaiting_payment:'بانتظار ربط الدفع',active_trial:'نشط تجريبياً — بدون دفع',expired:'منتهٍ',stopped:'موقوف',cancelled:'ملغى'};
@@ -91,16 +91,22 @@ export function mountBannerConsole(db,root,isAdmin){
  return refresh;
 }
 // Do not load Google scripts or third-party requests. A future adapter can replace google_pending.
-export function mountBanner(db,slot){
- if(!slot)return Promise.resolve();let viewer;try{viewer=sessionStorage.getItem('barber.bannerViewer.v1');if(!viewer){viewer=crypto.randomUUID();sessionStorage.setItem('barber.bannerViewer.v1',viewer)}}catch{return Promise.resolve()}
- return (async()=>{try{const data=await rpc(db,'banner_pick',{viewer});slot.dataset.source=data?.source||'empty';if(data?.source!=='direct_trial'||!data.creative)return;
-  const ad=data.creative;slot.removeAttribute('aria-hidden');slot.classList.add('banner-active');document.body.classList.add('has-active-banner');
-  const panel=el('div',null,'banner-panel'),img=safeImage(ad.image_data);if(img)panel.append(img);
-  const body=el('div',null,'banner-copy');body.append(el('small','إعلان تجريبي · '+ad.advertiser,'banner-label'),el('strong',ad.title),el('span',ad.message||''));panel.append(body);
-  const target=validUrl(ad.target_url);let viewed=false;
-  const impression=()=>{if(viewed)return Promise.resolve();viewed=true;return rpc(db,'banner_event',{campaign:ad.id,viewer,clicked:false}).catch(()=>{})};
-  if(target){const a=link('التفاصيل',target,'salon-action');a.target='_blank';a.rel='noopener noreferrer sponsored';a.addEventListener('click',()=>{void impression().then(()=>rpc(db,'banner_event',{campaign:ad.id,viewer,clicked:true})).catch(()=>{})});panel.append(a)}
-  slot.replaceChildren(panel);
-  if(typeof IntersectionObserver!=='undefined'){const obs=new IntersectionObserver(entries=>{if(entries.some(x=>x.isIntersecting&&x.intersectionRatio>=.5)&&!document.hidden){void impression();obs.disconnect()}},{threshold:.5});obs.observe(slot);}
- }catch{slot.dataset.source='empty'}})();
+const bannerStates=new WeakMap();
+export function clearBanner(slot){
+ if(!slot)return;bannerStates.get(slot)?.observer?.disconnect();bannerStates.delete(slot);slot.replaceChildren();slot.dataset.source='empty';slot.classList.remove('banner-active');slot.setAttribute('aria-hidden','true');if(!document.querySelector('.banner-active'))document.body.classList.remove('has-active-banner');
+}
+export async function mountBanner(db,slot,{accessKey=null}={}){
+ if(!slot)return;clearBanner(slot);const state={};bannerStates.set(slot,state);
+ let viewer;try{if(!accessKey){viewer=sessionStorage.getItem('barber.bannerViewer.v1');if(!viewer){viewer=crypto.randomUUID();sessionStorage.setItem('barber.bannerViewer.v1',viewer)}}}catch{return;}
+ try{const data=await rpc(db,accessKey?'ops_device_banner_pick':'banner_pick',accessKey?{access_key:accessKey}:{viewer});if(bannerStates.get(slot)!==state)return;
+ slot.dataset.source=data?.source||'empty';if(data?.source!=='direct_trial'||!data.creative)return;
+ const ad=data.creative;slot.removeAttribute('aria-hidden');slot.classList.add('banner-active');document.body.classList.add('has-active-banner');
+ const panel=el('div',null,'banner-panel'),img=safeImage(ad.image_data);if(img)panel.append(img);
+ const body=el('div',null,'banner-copy');body.append(el('small','إعلان تجريبي · '+ad.advertiser,'banner-label'),el('strong',ad.title),el('span',ad.message||''));panel.append(body);
+ const event=clicked=>rpc(db,accessKey?'ops_device_banner_event':'banner_event',accessKey?{access_key:accessKey,campaign:ad.id,clicked}:{campaign:ad.id,viewer,clicked}).catch(()=>{});
+ let viewed=false;const impression=()=>{if(viewed||bannerStates.get(slot)!==state)return Promise.resolve();viewed=true;return event(false)};
+ const target=validUrl(ad.target_url);if(target){const a=link('التفاصيل',target,'salon-action');a.target='_blank';a.rel='noopener noreferrer sponsored';a.addEventListener('click',()=>{void impression().then(()=>event(true))});panel.append(a)}
+ slot.replaceChildren(panel);
+ if(typeof IntersectionObserver!=='undefined'){state.observer=new IntersectionObserver(entries=>{if(entries.some(x=>x.isIntersecting&&x.intersectionRatio>=.5)&&!document.hidden){void impression();state.observer.disconnect()}},{threshold:.5});state.observer.observe(slot);}
+ }catch{if(bannerStates.get(slot)===state)clearBanner(slot);}
 }
