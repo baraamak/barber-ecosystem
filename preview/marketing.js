@@ -1,4 +1,4 @@
-import {el} from './salon-shared.js?v=018';
+import {el} from './salon-shared.js?v=019';
 const kinds={placement:'الظهور المميز',rewards:'ترويج برنامج الهدايا'};
 const states={active:'نشطة',ineligible:'متوقفة عن الظهور — تحقق من إعدادات الفرع والهدايا',expired:'منتهية',stopped:'موقوفة'};
 const errors={not_authorized:'لا تملك صلاحية إدارة الفرع.',branch_not_ready:'انشر صفحة الصالون وحدد موقع الفرع أولاً.',reward_required:'فعّل برنامج هدايا صالح أولاً.',campaign_exists:'لديك حملة لم تنتهِ لهذا الفرع. أوقفها قبل إنشاء حملة جديدة.',invalid_campaign:'تحقق من المدة والمسافة.'};

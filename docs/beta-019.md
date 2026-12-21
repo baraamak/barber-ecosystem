@@ -1,0 +1,6 @@
+# Beta 0.19
+Barber opt-in career profile with self-reported professional headline, skills, languages, experience, training/certificates; private by default and shown to owner only on visible candidate post plus explicit sharing. Up to 8 compressed JPEG photos per barber, capped at 105k characters/photo; no customer identity/contact exposed. Admin can review/hold sharing; barber can delete photos. Image upload requires user confirmation of rights.
+Compensation in candidate and vacancy posts: negotiable, fixed monthly/weekly/daily amount/range, commission, or mixed. Currency and percent validated on server. It is only a negotiation reference, not payroll/payment. Existing records remain negotiable; old clients don't overwrite it.
+Opt-in matching vacancies using saved country/province/city/district, job type, minimum experience match and keyword. In-app unread count for newly created matching posts, mark read, navigate to listing. No push/email/SMS. 
+Training course ads per active authorized branch, date/time, capacity, free/fee, filter and request; acceptance serialized via row lock to enforce capacity, withdrawal, admin course hold. Advertised fee only; no fee collected. Dates use device time zone, backend timestamps. Once accepted, title/date/fee cannot be changed silently. 
+SQL regressions in a rolled-back transaction; browser tests mock users and API.

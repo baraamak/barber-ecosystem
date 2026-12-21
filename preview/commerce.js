@@ -1,4 +1,4 @@
-import {el,link,price} from './salon-shared.js?v=018';
+import {el,link,price} from './salon-shared.js?v=019';
 export const audiences={guest:'زوار الدليل العام',customer:'الزبائن',barber:'الحلاقون',shop_owner:'أصحاب الصالونات',supplier:'متاجر الأدوات',cashier:'موظفو الكاشير',tablet:'شاشات الصالونات'};
 const modes={direct:'إعلانات مباشرة فقط',google_fallback:'مباشرة أولاً ثم Google مستقبلاً',google_only:'Google فقط (غير متصل)',off:'إيقاف الإعلانات'};
 const categories={tools:'أدوات وأجهزة الحلاقة',care:'منتجات العناية',furniture:'أثاث وتجهيزات',consumables:'مستلزمات استهلاكية',other:'أخرى'};
@@ -8,8 +8,8 @@ const say=e=>err[e?.message]||'تعذر إتمام العملية. تحقق من
 function button(text,fn,cls){const b=el('button',text,cls);b.type='button';b.onclick=fn;return b}
 async function rpc(db,n,a){const {data,error}=await db.rpc(n,a);if(error)throw error;return data}
 const validUrl=value=>{try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null}catch{return null}};
-function safeImage(value){if(typeof value!=='string'||!/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value)||value.length>105000)return null;const img=el('img');img.src=value;img.alt='';img.loading='lazy';img.decoding='async';return img}
-async function readImage(file){
+export function safeImage(value){if(typeof value!=='string'||!/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value)||value.length>105000)return null;const img=el('img');img.src=value;img.alt='';img.loading='lazy';img.decoding='async';return img}
+export async function readImage(file){
  if(!file)return null;if(file.size>12*1024*1024||!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error('image');
  const url=URL.createObjectURL(file);
  try{const image=new Image();image.src=url;await image.decode();if(!image.naturalWidth||!image.naturalHeight||image.naturalWidth*image.naturalHeight>40000000)throw Error('image');
