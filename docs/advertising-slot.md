@@ -1,0 +1,3 @@
+# Future bottom advertising inventory
+The authenticated workspace and public directory/profile use a single shared normal-flow footer reserve (`data-ad-slot="bottom"`). Blank in beta; it never overlays information or buttons. The eventually selected banner should be sized to that space on mobile, reserve safe-area insets, carry a clear ad label, and be contextual to roles (salons, tools, products).
+Do not auto-play sound, resize/overlay screens, or show ads inside payment/cashier confirmations, gift dialogs, login or other authentication flows. No advertising provider, tracking SDK, billing, or banner creative is enabled. A central approval, scheduling, reporting and billing control will be needed before monetizing placement. 

@@ -1,4 +1,4 @@
-import {el} from './salon-shared.js?v=013';
+import {el} from './salon-shared.js?v=014';
 const kinds={placement:'الظهور المميز',rewards:'ترويج برنامج الهدايا'};
 const states={active:'نشطة',ineligible:'متوقفة عن الظهور — تحقق من إعدادات الفرع والهدايا',expired:'منتهية',stopped:'موقوفة'};
 const errors={not_authorized:'لا تملك صلاحية إدارة الفرع.',branch_not_ready:'انشر صفحة الصالون وحدد موقع الفرع أولاً.',reward_required:'فعّل برنامج هدايا صالح أولاً.',campaign_exists:'لديك حملة لم تنتهِ لهذا الفرع. أوقفها قبل إنشاء حملة جديدة.',invalid_campaign:'تحقق من المدة والمسافة.'};
@@ -19,7 +19,7 @@ export function mountMarketing(db,root){
    header.append(el('strong',c.shop+' · '+c.branch),el('span',states[c.state]||c.state,'ad-state ad-'+c.state));
    card.append(header,el('p',kinds[c.kind]+' · '+c.radius_km+' كم · حتى '+new Date(c.ends_at).toLocaleString('ar'),'muted'));
    const stats=el('div',null,'ad-stats');
-   for(const [label,value] of [['ظهور في نتائج البحث',c.impressions],['نقرات على الإعلان',c.clicks]]){
+   for(const [label,value] of [['ظهور في نتائج البحث',c.impressions],['نقرات على الإعلان',c.clicks],['حجوزات من الإعلان',c.bookings],['زيارات مدفوعة مكتملة',c.completed]]){
     const item=el('div');item.append(el('strong',Number(value||0).toLocaleString('ar')),el('small',label));stats.append(item);
    }
    card.append(stats);

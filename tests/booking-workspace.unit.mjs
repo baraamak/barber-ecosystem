@@ -22,15 +22,15 @@ const fixtures=()=>{
 };
 const slots=[
 {id:'late',starts_at:new Date(Date.now()+3*3600000).toISOString(),shop:'Salon B',branch:'B',city:'Istanbul',service:'Hair',barber:'Ahmad',price:450,currency:'TRY'},
-{id:'early',starts_at:new Date(Date.now()+30*60000).toISOString(),shop:'Salon A',branch:'A',city:'Damascus',service:'Beard',barber:'Ali',price:250,currency:'TRY'}
+{id:'early',starts_at:new Date(Date.now()+30*60000).toISOString(),shop:'Salon A',branch:'A',city:'Damascus',service:'Beard',barber:'Ali',price:250,currency:'TRY',regular_price:500,offer_id:'discount',offer_kind:'first_visit',offer_percent:50}
 ];
 let active=false, failAgenda=false, failServices=true;
 const calls=[];
 const db={rpc:async(name,args)=>{
  calls.push({name,args});
  if(name==='mobile_agenda')return failAgenda?{error:{message:'offline'}}:{data:active?[{id:'appt',starts_at:slots[1].starts_at,service:'Beard',counterpart:'Ali',branch:'A',status:'confirmed'}]:[]};
- if(name==='mobile_open_times')return {data:slots};
- if(name==='mobile_book'){active=true;return {data:null}}
+ if(name==='customer_offer_slots')return {data:slots};
+ if(name==='mobile_book_with_offer'){active=true;return {data:null}}
  if(name==='mobile_cancel'){active=false;return {data:null}}
  if(name==='mobile_barber_services')return failServices?{error:{message:'offline'}}:{data:[{id:'service',label:'Hair'}]};
  if(name==='mobile_offer')return {data:null};
@@ -47,7 +47,7 @@ city.value='';city.onchange();search.value='Ali';search.oninput();assert.equal(c
 search.value='';search.oninput();service.value='Hair';service.onchange();assert.equal(cards().length,1);
 service.value='';service.onchange();assert.equal(cards().length,2);
 await books()[0].onclick();assert.equal(destination,'schedule');assert.ok(books().every(b=>b.disabled));
-assert.equal(calls.filter(c=>c.name==='mobile_book').length,1);
+assert.equal(calls.filter(c=>c.name==='mobile_book_with_offer').length,1);assert.deepEqual(calls.find(x=>x.name==='mobile_book_with_offer').args,{slot:'early',expected_price:250,offer:'discount'});
 await els.agenda.children[0].querySelector('button').onclick();
 assert.equal(calls.find(c=>c.name==='mobile_cancel').args.acknowledge_late,true);assert.ok(books().every(b=>!b.disabled));
 const refresh=els.discoverActions.children.find(x=>x.textContent==='تحديث الأوقات');
@@ -62,3 +62,4 @@ form.elements.service.value='service';form.elements.start.value=new Date(Date.no
 await form.onsubmit({preventDefault(){}});
 assert.equal(calls.find(x=>x.name==='mobile_offer').args.service,'service');
 console.log('PASS: barber retry and valid slot submission');
+

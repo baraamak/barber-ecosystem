@@ -23,10 +23,15 @@ import {mountMarketing} from '/marketing.js';
 const data={branches:[{id:'BRANCH',shop:'صالون الاختبار',branch:'الفرع',eligible:true,reward_ready:true}],campaigns:[]};
 const db={rpc:async(n,a)=>{if(n==='local_ad_settings')return {data};if(n==='local_ad_start'){window.adSaved=a;data.campaigns=[{id:'ad',branch_id:a.branch,shop:'صالون الاختبار',branch:'الفرع',kind:a.kind,radius_km:a.radius_km,ends_at:'2027-01-01T00:00:00Z',state:'active',impressions:2,clicks:1}];return {data:'ad'}};if(n==='local_ad_stop'){data.campaigns[0].state='stopped';return {data:null}}}};
 await mountMarketing(db,document.getElementById('root'))();</script></body></html>""".replace("BRANCH",branch)
+targeted_fixture="""<!doctype html><html lang=ar dir=rtl><link rel=stylesheet href=/salon.css><body><main id=root><button id=targetedRefresh>تحديث</button><form><select name=branch></select><select name=kind><option value=first_visit>زيارة أولى</option><option value=quiet_hours>هدوء</option></select><input name=percent type=number value=20><select name=days><option value=7>7</option></select><div id=quietFields hidden><input name=start_hour type=number value=10><input name=end_hour type=number value=14><input name=time_zone></div><button type=submit>إطلاق</button></form><p role=status></p><div id=targetedCampaigns></div></main><script type=module>
+import {mountTargetedOffers} from '/targeted-offers.js';
+const data={branches:[{id:'BRANCH',shop:'صالون الاختبار',branch:'الفرع',eligible:true}],campaigns:[]};
+const db={rpc:async(n,a)=>{if(n==='booking_offer_settings')return {data};if(n==='booking_offer_start'){window.targetedSaved=a;data.campaigns=[{id:'targeted',shop:'صالون الاختبار',branch:'الفرع',kind:a.kind,percent:a.percent,start_hour:a.start_hour,end_hour:a.end_hour,time_zone:a.time_zone,ends_at:'2027-01-01T00:00:00Z',state:'active',bookings:3,completed:2,cancelled:1}];return {data:'targeted'}};if(n==='booking_offer_stop'){data.campaigns[0].state='stopped';return {data:null}}}};
+await mountTargetedOffers(db,document.getElementById('root'))();</script></body></html>""".replace("BRANCH",branch)
 class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
-        if self.path in ("/owner-test","/presence-test","/marketing-test"):
-            self.send_response(200);self.send_header("Content-Type","text/html; charset=utf-8");self.end_headers();self.wfile.write((fixture if self.path=="/owner-test" else presence_fixture if self.path=="/presence-test" else marketing_fixture).encode());return
+        if self.path in ("/owner-test","/presence-test","/marketing-test","/targeted-test"):
+            self.send_response(200);self.send_header("Content-Type","text/html; charset=utf-8");self.end_headers();self.wfile.write((fixture if self.path=="/owner-test" else presence_fixture if self.path=="/presence-test" else marketing_fixture if self.path=="/marketing-test" else targeted_fixture).encode());return
         super().do_GET()
     def log_message(self,*args):pass
 server=ThreadingHTTPServer(("127.0.0.1",0),partial(Handler,directory=str(root)))
@@ -43,6 +48,8 @@ with sync_playwright() as p:
     page.goto(base+"/salon.html")
     page.locator(".branch-card").first.wait_for()
     assert page.locator(".branch-card").count()==2
+    assert page.locator('[data-ad-slot="bottom"]').count()==1
+    assert page.locator('[data-ad-slot="bottom"]').evaluate("(el)=>el.getBoundingClientRect().top>=document.querySelector('.salon-shell').getBoundingClientRect().bottom")
     assert "غير متاح الآن" in page.locator(".branch-card").last.inner_text()
     assert "لا مواعيد منشورة" in page.locator(".branch-card").last.inner_text()
     page.get_by_role("button",name="استخدم موقعي").click()
@@ -113,6 +120,17 @@ with sync_playwright() as p:
     page.get_by_role("button",name="إنهاء الحملة").click()
     page.get_by_text("تم إنهاء الحملة.").wait_for()
     assert page.locator("button[type=submit]").is_enabled()
+    page.goto(base+"/targeted-test")
+    page.locator("select[name=kind]").select_option("quiet_hours")
+    assert page.locator("#quietFields").is_visible()
+    page.locator("input[name=time_zone]").fill("Europe/Istanbul")
+    page.locator("button[type=submit]").click()
+    page.get_by_text("تم إطلاق العرض. يطبّق على الحجوزات المؤهلة الجديدة.").wait_for()
+    assert page.evaluate("window.targetedSaved.percent")==20
+    assert page.evaluate("window.targetedSaved.start_hour")==10
+    assert page.get_by_text("زيارات مدفوعة مكتملة").is_visible()
+    page.get_by_role("button",name="إنهاء العرض").click()
+    page.get_by_text("تم إنهاء العرض.").wait_for()
     assert not errors,errors
     print("PASS: guest browsing, salon-specific route, passwordless signup request, QR generation/download, hide page, mobile viewport, no JS errors")
     browser.close()
