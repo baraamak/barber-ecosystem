@@ -1,4 +1,4 @@
-import {el,link,price,uuid} from './salon-shared.js?v=018';
+import {el,link,price,uuid} from './salon-shared.js?v=019';
 import {qrMatrix} from './qr-local.js';
 const labels={available:'متاح للحجز',pending:'بانتظار التأكيد',confirmed:'محجوز',completed:'مكتمل',cancelled:'ملغى',no_show:'لم يحضر'};
 const errors={not_authorized:'لا تملك صلاحية الوصول إلى هذا الفرع.',invalid_email:'أدخل بريداً إلكترونياً صحيحاً.',invalid_invite:'الدعوة غير صالحة أو منتهية أو ليست مخصصة لبريدك.',cashier_verified_required:'أكد بريدك الإلكتروني وسجّل الدخول بحساب كاشير.',invalid_pairing:'رمز الربط منتهي أو مستخدم. اطلب رابطاً جديداً من صاحب الصالون.',invalid_timezone:'اختر منطقة زمنية صحيحة.',invite_limit:'بلغت الحد الأقصى للدعوات المعلقة.',device_limit:'بلغت الحد الأقصى للشاشات المرتبطة بهذا الفرع.'};
