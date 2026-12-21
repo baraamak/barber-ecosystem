@@ -1,4 +1,4 @@
-import {compensationEditor,compensationText,candidatePortfolioButton,mountCareer,matchingCount,renderCareerAdmin} from './career.js?v=020';
+import {compensationEditor,compensationText,candidatePortfolioButton,mountCareer,matchingCount,renderCareerAdmin} from './career.js?v=021';
 const el=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e};
 const btn=(txt,fn,cls)=>{const b=el('button',txt,cls);b.type='button';b.onclick=async()=>{if(b.disabled)return;b.disabled=true;try{await fn()}finally{b.disabled=false}};return b};
 const add=(p,...nodes)=>{p.append(...nodes);return p}, card=(title,...nodes)=>add(el('article',null,'card hiring-card'),el('h2',title),...nodes);

@@ -18,13 +18,13 @@ export async function completeVisit(db,id,onDone=()=>{}){
  const title=el('h2','إتمام الحلاقة');title.id='checkoutTitle';
  const shop=el('p',q.shop,'muted'),extraBox=el('div',undefined,'checkout-extras'),lines=el('div',undefined,'receipt-lines'),giftBox=el('div',undefined,'checkout-gift');
  const feedback=el('p','','checkout-feedback');feedback.setAttribute('aria-live','polite');
- const note=el('p',q.customer_booked?'أكد الدفع بعد تقديم الخدمات الفعلية فقط.':'الحجز غير صادر من حساب الزبون، لذلك لا يمنح هدية.','muted');
+ const note=el('p',q.walkin?'بعد استلام المبلغ، أرسل الفاتورة للزبون. تنتظر الزيارة تأكيده قبل منح الهدية.':q.customer_booked?'أكد الدفع بعد تقديم الخدمات الفعلية فقط.':'الحجز غير صادر من حساب الزبون، لذلك لا يمنح هدية.','muted');
  const close=()=>{if(!busy){closed=true;modal.close();modal.remove()}};
  const cancel=button('رجوع',close);
- const done=button('تأكيد استلام المبلغ وإتمام الحلاقة',async()=>{
+ const done=button(q.walkin?'تأكيد استلام المبلغ وإرسال الفاتورة للزبون':'تأكيد استلام المبلغ وإتمام الحلاقة',async()=>{
   if(busy||closed||done.disabled)return;busy=true;setDisabled(true);cancel.disabled=true;feedback.textContent='جارٍ حفظ الفاتورة…';
   try{const res=await rpc(db,'checkout_complete_v2',{booking:id,extras:[...selected],redeem_service:useService,expected_due:Number(q.due),expected_discount:Number(q.discount),expected_gift:q.gift_id??null,expected_gift_value:Number(q.gift_value||0)});
-   closed=true;modal.close();modal.remove();say(Number(res?.reward)>0?'تم منح الزبون '+(res.reward_kind==='service'?'خدمة '+res.reward_service+' مجاناً':money(res.reward,res.currency)):'تم حفظ الفاتورة وإتمام الحلاقة');try{await onDone(res)}catch{say('تمت الحلاقة، حدّث القائمة.')}
+   closed=true;modal.close();modal.remove();say(res?.awaiting_customer?'تم إرسال الفاتورة. بانتظار تأكيد الزبون.':Number(res?.reward)>0?'تم منح الزبون '+(res.reward_kind==='service'?'خدمة '+res.reward_service+' مجاناً':money(res.reward,res.currency)):'تم حفظ الفاتورة وإتمام الحلاقة');try{await onDone(res)}catch{say('تمت الحلاقة، حدّث القائمة.')}
   }catch(e){feedback.textContent=message(e);busy=false;cancel.disabled=false;await updateQuote();}
  },'primary');
  function setDisabled(v){done.disabled=v;for(const x of modal.querySelectorAll('input'))x.disabled=v;}
@@ -76,7 +76,7 @@ export function openWallet(db){
  const list=document.querySelector('#rewardWalletList'),summary=document.querySelector('#rewardWalletSummary'),refreshButton=document.querySelector('#rewardWalletRefresh');if(!list||!summary||!refreshButton)return;
  let data=[],loading=false,showing=null,stopped=false,seen=new Set();
  function popup(g){
-  if(showing||stopped||document.hidden)return;showing=g.id;
+  if(showing||stopped||document.hidden||document.querySelector('dialog[open]'))return;showing=g.id;
   const modal=el('dialog',undefined,'reward-dialog reward-celebration');modal.setAttribute('aria-labelledby','giftTitle');
   const particles=el('div',undefined,'reward-confetti');particles.setAttribute('aria-hidden','true');for(let i=0;i<18;i++){const p=el('i');p.style.setProperty('--angle',i*20+'deg');p.style.setProperty('--distance',(68+i%4*15)+'px');p.style.setProperty('--delay',(i%5)*30+'ms');particles.append(p)}
   const present=el('div',undefined,'reward-present');present.setAttribute('aria-hidden','true');present.append(el('div',undefined,'gift-bow'),el('div',undefined,'gift-box'),el('div',undefined,'gift-lid'));

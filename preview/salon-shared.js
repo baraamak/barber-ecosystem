@@ -20,3 +20,6 @@ export function presenceDetails(row){
  if(row.note&&row.state!=='unknown')box.append(el('p',row.note,'branch-note'));
  return box;
 }
+
+export function requestedVisit(url=location.href){return new URL(url).searchParams.get('visit')==='1'}
+export function visitUrl(id,page='auth.html',base=location.href,branch=null){const u=salonUrl(id,page,base,branch);if(uuid(id))u.searchParams.set('visit','1');return u;}

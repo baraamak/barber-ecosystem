@@ -1,7 +1,7 @@
 import {createClient} from './supabase.js';
-import {mountBanner,clearBanner} from './commerce.js?v=020';
-import {uuid} from './salon-shared.js?v=020';
-import {opsRpc,renderOverview} from './branch-operations.js?v=020';
+import {mountBanner,clearBanner} from './commerce.js?v=021';
+import {uuid} from './salon-shared.js?v=021';
+import {opsRpc,renderOverview} from './branch-operations.js?v=021';
 const db=createClient('https://lhgkplxlupbmlmuaqykt.supabase.co','sb_publishable_xOhFBYhtDb48uyxH9YmoCQ_ZdX71t_m',{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'barber-display-guest'}});
 const $=id=>document.getElementById(id),root=$('screenOverview'),status=$('screenStatus'),pair=$('screenPair'),code=$('screenCode'),form=$('screenPairForm'),refresh=$('screenRefresh'),disconnect=$('screenDisconnect');
 const banner=$('overviewAdSlot');const hideBanner=()=>{clearBanner(banner);banner.hidden=true;};

@@ -91,6 +91,8 @@ with sync_playwright() as p:
     page.locator("button[type=submit]").click()
     page.locator("canvas").wait_for()
     assert "shop="+shop in page.locator("#salonShare input").input_value()
+    assert "visit=1" in page.locator("#salonShare input").input_value()
+    assert "auth.html" in page.locator("#salonShare input").input_value()
     assert page.get_by_role("link",name="تنزيل QR للطباعة").get_attribute("href").startswith("data:image/png;base64,")
     page.locator("input[type=checkbox]").uncheck()
     page.locator("button[type=submit]").click()
